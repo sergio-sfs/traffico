@@ -21,6 +21,22 @@ button,select,a.b{flex:1;min-width:0;height:34px;line-height:20px;white-space:no
 #lista{flex:1;overflow:auto;padding:0 10px}
 .i{padding:8px 0;border-bottom:1px solid #eee;font-size:14px;cursor:pointer}
 .i small{color:#666;display:block}
+#bar,#filtri,#opz{display:flex;gap:6px;padding:3px 8px}
+#opz button,#opz select{height:30px;line-height:16px;font-size:13px}
+button.on,#filtri button.on,#opz button.on{background:#06f;border-color:#06f;color:#fff}
+#map{height:55%}
+#raggio{flex:0 0 78px}
+#bar button,#bar a.b{font-size:13px}
+body{background:var(--bg,#fff);color:var(--fg,#111)}
+button,select,a.b{background:var(--btn,#f4f4f4);color:var(--fg,#111);border-color:var(--bd,#ccc)}
+#stato{display:flex;justify-content:space-between;gap:8px;color:var(--sm,#555)}
+.i{border-color:var(--bd,#eee)}.i small{color:var(--sm,#666)}
+.leaflet-popup-content .i small{color:#666}
+body[data-sf=scuro]{--bg:#121212;--fg:#eee;--btn:#262626;--bd:#3a3a3a;--sm:#aaa}
+body[data-sf=blu]{--bg:linear-gradient(160deg,#0b1f3a,#1d4e89);--fg:#fff;--btn:#ffffff22;--bd:#ffffff44;--sm:#cfe0f5}
+body[data-sf=verde]{--bg:linear-gradient(160deg,#0f2e22,#2e7d52);--fg:#fff;--btn:#ffffff22;--bd:#ffffff44;--sm:#d3efe0}
+body[data-sf=tramonto]{--bg:linear-gradient(160deg,#3d1c52,#c2543c);--fg:#fff;--btn:#ffffff22;--bd:#ffffff44;--sm:#ffe0d6}
+option{color:#111}
 </style>
 </head>
 <body>
@@ -29,7 +45,13 @@ button,select,a.b{flex:1;min-width:0;height:34px;line-height:20px;white-space:no
 <select id="raggio"><option value="5">5 km</option><option value="10" selected>10 km</option><option value="20">20 km</option></select>
 <a class="b" id="waze" target="_blank" rel="noopener">Waze</a>
 <a class="b" id="gmaps" target="_blank" rel="noopener">Google</a>
+<a class="b" id="amaps" target="_blank" rel="noopener">Mappe</a>
 <button id="chiave" style="flex:0 0 42px">🔑</button>
+</div>
+<div id="opz">
+<button id="segui">📍 Segui</button>
+<button id="acceso">💡 Schermo</button>
+<select id="sfondo" aria-label="Sfondo"><option value="chiaro">🎨 Chiaro</option><option value="scuro">🎨 Scuro</option><option value="blu">🎨 Blu</option><option value="verde">🎨 Verde</option><option value="tramonto">🎨 Tramonto</option></select>
 </div>
 <div id="filtri">
 <button data-f="" class="on">Tutti</button>
@@ -39,9 +61,10 @@ button,select,a.b{flex:1;min-width:0;height:34px;line-height:20px;white-space:no
 <button data-f="7,8">Chiusure</button>
 </div>
 <div id="map"></div>
-<div id="stato">Cerco la tua posizione…</div>
+<div id="stato"><span id="msg">Cerco la tua posizione…</span><span id="ver"></span></div>
 <div id="lista"></div>
 <script>
+const VERSIONE='1.2.0';
 const $=id=>document.getElementById(id);
 const mem={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let eventi=[],filtro='',intestazione='';
@@ -64,11 +87,11 @@ const TIPI={1:'💥 Incidente',2:'🌫️ Nebbia',3:'⚠️ Pericolo',4:'🌧️
 function dist(a,b){return map.distance(a,b)/1000}
 async function carica(){
   if(!pos)return;
-  if(!key){$('stato').textContent='Tocca 🔑 e inserisci la chiave TomTom.';return}
+  if(!key){$('msg').textContent='Tocca 🔑 e inserisci la chiave TomTom.';return}
   const n=++richiesta,r=+$('raggio').value,dLat=r/111,dLon=r/(111*Math.cos(pos[0]*Math.PI/180));
   const q=new URLSearchParams({key,bbox:[pos[1]-dLon,pos[0]-dLat,pos[1]+dLon,pos[0]+dLat].map(v=>v.toFixed(5)).join(','),
     fields:'{incidents{geometry{type,coordinates},properties{iconCategory,events{description},from,to,delay,length,roadNumbers}}}',language:'it-IT',timeValidityFilter:'present'});
-  $('stato').textContent='Aggiorno…';
+  $('msg').textContent='Aggiorno…';
   try{
     const res=await fetch('https://api.tomtom.com/traffic/services/5/incidentDetails?'+q);
     if(!res.ok)throw new Error(res.status==429?'limite gratuito raggiunto':res.status==403?'chiave non valida o non autorizzata':'errore '+res.status);
@@ -83,7 +106,7 @@ async function carica(){
     eventi=el;intestazione=`entro ${r} km · ${new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}`;
     ultimo=Date.now();
     disegna();
-  }catch(e){if(n===richiesta)$('stato').textContent='Dati non disponibili: '+e.message}
+  }catch(e){if(n===richiesta)$('msg').textContent='Dati non disponibili: '+e.message}
 }
 function priorita(p){return [1,14].includes(p.iconCategory)?0:p.iconCategory===6?1:2}
 function disegna(){
@@ -101,30 +124,87 @@ function disegna(){
       div.onclick=()=>{map.setView(ll,15);m.openPopup()};
       $('lista').append(div);
     });
-    $('stato').textContent=`${el.length} segnalazioni ${intestazione}`;
+    $('msg').textContent=`${el.length} segnalazioni ${intestazione}`;
 }
 document.querySelectorAll('#filtri button').forEach(b=>b.onclick=()=>{
   filtro=b.dataset.f;
   document.querySelectorAll('#filtri button').forEach(x=>x.classList.toggle('on',x===b));
   if(ultimo)disegna();
 });
-function localizza(){
-  if(!navigator.geolocation){$('stato').textContent='GPS non disponibile.';return}
-  navigator.geolocation.getCurrentPosition(g=>{
-    pos=[g.coords.latitude,g.coords.longitude];
-    map.setView(pos,12);
-    if(io)io.setLatLng(pos);else io=L.circleMarker(pos,{radius:8,color:'#06f',fillOpacity:1}).addTo(map);
-    $('waze').href=`https://waze.com/ul?ll=${pos[0]},${pos[1]}&z=13`;
-    $('gmaps').href=`https://www.google.com/maps/@?api=1&map_action=map&center=${pos[0]},${pos[1]}&zoom=13&layer=traffic`;
-    strato();carica();
-  },()=>$('stato').textContent='Posizione non autorizzata o non disponibile.',{enableHighAccuracy:true,timeout:15000});
+function posiziona(g){
+  pos=[g.coords.latitude,g.coords.longitude];
+  if(io)io.setLatLng(pos);else io=L.circleMarker(pos,{radius:8,color:'#06f',fillOpacity:1}).addTo(map);
+  const ll=pos[0]+','+pos[1];
+  $('waze').href=`https://waze.com/ul?ll=${ll}&z=13`;
+  $('gmaps').href=`https://www.google.com/maps/@?api=1&map_action=map&center=${ll}&zoom=13&layer=traffic`;
+  $('amaps').href=`https://maps.apple.com/?ll=${ll}&z=13`;
 }
+const errPos=()=>$('msg').textContent='Posizione non autorizzata o non disponibile.';
+const opzPos={enableHighAccuracy:true,timeout:15000};
+function localizza(){
+  if(!navigator.geolocation){$('msg').textContent='GPS non disponibile.';return}
+  navigator.geolocation.getCurrentPosition(g=>{
+    posiziona(g);
+    map.setView(pos,guida===null?12:map.getZoom());
+    strato();carica();
+  },errPos,opzPos);
+}
+// segui posizione: segnalazioni ricaricate solo dopo 1 km e almeno 2 minuti (limite gratuito)
+let guida=null,ultimaPos=null,provato=0;
+function segui(on){
+  if(guida!==null){navigator.geolocation.clearWatch(guida);guida=null}
+  if(on&&navigator.geolocation){
+    guida=navigator.geolocation.watchPosition(g=>{
+      posiziona(g);map.setView(pos,Math.max(map.getZoom(),14));
+      if(!ultimaPos)ultimaPos=pos;
+      if(dist(ultimaPos,pos)>=1&&Date.now()-Math.max(ultimo,provato)>=120000){ultimaPos=pos;provato=Date.now();carica()}
+    },errPos,opzPos);
+  }
+  $('segui').classList.toggle('on',guida!==null);
+  mem.set('segui',guida!==null?'1':'');
+}
+$('segui').onclick=()=>segui(guida===null);
+map.on('dragstart',()=>{if(guida!==null)segui(false)});
+// schermo sempre acceso
+let blocco=null,vuoleAcceso=mem.get('acceso')==='1';
+async function schermo(){
+  try{
+    if(vuoleAcceso&&!document.hidden){
+      if(!blocco||blocco.released)blocco=await navigator.wakeLock.request('screen');
+      blocco.onrelease=()=>$('acceso').classList.remove('on');
+    }else if(blocco){await blocco.release();blocco=null}
+  }catch(e){blocco=null}
+  const attivo=!!blocco&&!blocco.released;
+  $('acceso').classList.toggle('on',attivo);
+  return attivo;
+}
+$('acceso').onclick=async()=>{
+  vuoleAcceso=!(blocco&&!blocco.released);mem.set('acceso',vuoleAcceso?'1':'');
+  if(!await schermo()&&vuoleAcceso)alert('Questo telefono non consente di tenere acceso lo schermo da qui.');
+};
+// sfondo
+$('sfondo').value=mem.get('sfondo')||'chiaro';
+document.body.dataset.sf=$('sfondo').value;
+$('sfondo').onchange=()=>{document.body.dataset.sf=$('sfondo').value;mem.set('sfondo',$('sfondo').value)};
+// versione e aggiornamento automatico
+$('ver').textContent='v'+VERSIONE;
+async function controllaVersione(){
+  try{
+    const {v}=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();
+    if(v&&v!==VERSIONE&&new URLSearchParams(location.search).get('v')!==v)location.replace('?v='+encodeURIComponent(v));
+  }catch(e){}
+}
+controllaVersione();
+setInterval(()=>{if(!document.hidden)controllaVersione()},600000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){controllaVersione();schermo()}});
 $('agg').onclick=localizza;
 $('chiave').onclick=chiedi;
 $('raggio').onchange=()=>{mem.set('raggio',$('raggio').value);carica()};
 setInterval(()=>{if(!document.hidden&&Date.now()-ultimo>=300000)localizza()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-ultimo>=300000)localizza()});
 localizza();
+if(mem.get('segui'))segui(true);
+schermo();
 </script>
 </body>
 </html>
