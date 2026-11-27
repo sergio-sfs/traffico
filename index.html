@@ -59,6 +59,11 @@ body.esteso #azioni{display:none}
 #avviso{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 56px);z-index:1500;background:#111d;color:#fff;padding:10px;border-radius:10px;font-size:15px;text-align:center;pointer-events:none}
 [hidden]{display:none!important}
 @media (display-mode:standalone){body{padding-top:calc(env(safe-area-inset-top) + 18px)}#avviso{top:calc(env(safe-area-inset-top) + 74px)}}
+#guidabox{background:#0a3d91;color:#fff;padding:8px 10px;display:flex;gap:10px;align-items:center}
+#guidabox span{font-size:30px}#guidabox div{flex:1;font-size:15px}#guidabox b{font-size:20px;display:block}
+#guidabox button{flex:0 0 64px;background:#fff;color:#111}
+body.inguida #bar,body.inguida #filtri,body.inguida #opz,body.inguida #azioni,body.inguida #lista,body.inguida #rotta{display:none}
+body.inguida #map{flex:1;height:auto}
 </style>
 </head>
 <body>
@@ -87,6 +92,7 @@ body.esteso #azioni{display:none}
 <button data-f="9">Lavori</button>
 <button data-f="7,8">Chiusure</button>
 </div>
+<div id="guidabox" hidden><span id="freccia"></span><div><b id="quanto"></b><div id="cosa"></div></div><button id="stop">Stop</button></div>
 <div id="map"></div>
 <div id="stato"><span id="msg">Cerco la tua posizione…</span><span id="ver"></span></div>
 <div id="rotta" hidden></div>
@@ -94,7 +100,7 @@ body.esteso #azioni{display:none}
 <div id="avviso" hidden></div>
 <div id="pan" hidden></div>
 <script>
-const VERSIONE='1.4.2';
+const VERSIONE='1.5.0';
 const $=id=>document.getElementById(id);
 const mem={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let eventi=[],filtro='',intestazione='';
@@ -330,6 +336,14 @@ $('condividi').onclick=()=>{
 };
 // navigazione: ricerca destinazione, percorso con traffico, avvio nelle app di navigazione
 const rotta=L.layerGroup().addTo(map);
+let giro=null;
+async function calcola(a){
+  const res=await fetch(`https://api.tomtom.com/routing/1/calculateRoute/${pos[0]},${pos[1]}:${a[0]},${a[1]}/json?key=${encodeURIComponent(key)}&traffic=true&travelMode=car&instructionsType=text&language=it-IT`);
+  if(!res.ok)throw new Error(res.status);
+  const R=(await res.json()).routes[0],punti=R.legs.flatMap(l=>l.points.map(q=>[q.latitude,q.longitude])),cum=[0];
+  for(let i=1;i<punti.length;i++)cum.push(cum[i-1]+map.distance(punti[i-1],punti[i]));
+  return {R,a,punti,cum,ist:R.guidance?.instructions||[],i:0};
+}
 $('naviga').onclick=()=>{
   if(!key){avvisa('Inserisci prima la chiave con 🔑');return}
   if(!pos){avvisa('Posizione non ancora disponibile');return}
@@ -357,7 +371,7 @@ $('naviga').onclick=()=>{
   };
 };
 async function percorso(a,nome){
-  $('pan').hidden=true;segui(false);rotta.clearLayers();
+  $('pan').hidden=true;fermaGuida();segui(false);rotta.clearLayers();giro=null;
   const box=$('rotta'),t=document.createElement('b'),riga=document.createElement('div');
   box.replaceChildren(t,riga);box.hidden=false;t.textContent='Calcolo il percorso…';
   const ll=a[0]+','+a[1];
@@ -365,14 +379,16 @@ async function percorso(a,nome){
     const x=document.createElement('a');x.className='b';x.href=u;x.target='_blank';x.rel='noopener';x.textContent='▶ '+n;riga.append(x);
   });
   const passi=document.createElement('button');passi.textContent='📋';passi.hidden=true;
-  const via=document.createElement('button');via.textContent='✕';via.onclick=()=>{rotta.clearLayers();box.hidden=true;map.invalidateSize()};
-  riga.append(passi,via);map.invalidateSize();
+  const via=document.createElement('button');via.textContent='✕';via.onclick=()=>{fermaGuida();giro=null;rotta.clearLayers();box.hidden=true;map.invalidateSize()};
+  const parti=document.createElement('button');parti.textContent='🗣 Guida';parti.hidden=true;parti.onclick=avviaGuida;
+  riga.prepend(parti);riga.append(passi,via);map.invalidateSize();
   L.marker(a,{icon:L.divIcon({className:'ico',html:'🏁',iconSize:[30,30]})}).bindPopup(nome.replace(/[<>&]/g,' ')).addTo(rotta);
   try{
-    const res=await fetch(`https://api.tomtom.com/routing/1/calculateRoute/${pos[0]},${pos[1]}:${ll}/json?key=${encodeURIComponent(key)}&traffic=true&travelMode=car&instructionsType=text&language=it-IT`);
-    if(!res.ok)throw new Error(res.status);
-    const R=(await res.json()).routes[0],m=R.summary;
-    const linea=L.polyline(R.legs.flatMap(l=>l.points.map(q=>[q.latitude,q.longitude])),{color:'#06f',weight:5,opacity:.85}).addTo(rotta);
+    const nuovo=await calcola(a);
+    if(!box.contains(t))return;
+    giro=nuovo;const R=giro.R,m=R.summary;
+    const linea=giro.linea=L.polyline(giro.punti,{color:'#06f',weight:5,opacity:.85}).addTo(rotta);
+    parti.hidden=!giro.ist.length;
     map.fitBounds(linea.getBounds(),{padding:[30,30]});
     const arrivo=new Date(Date.now()+m.travelTimeInSeconds*1000).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
     t.textContent=`${(m.lengthInMeters/1000).toFixed(1)} km · ${Math.round(m.travelTimeInSeconds/60)} min (traffico +${Math.round((m.trafficDelayInSeconds||0)/60)}) · arrivo ${arrivo}`;
@@ -381,6 +397,75 @@ async function percorso(a,nome){
     passi.onclick=()=>{pannello('Indicazioni');ist.forEach(x=>{const d=document.createElement('p');d.textContent=`${(x.routeOffsetInMeters/1000).toFixed(1)} km · ${x.message}`;$('pan').append(d)})};
   }catch(e){t.textContent='Percorso non calcolato ('+e.message+'). Puoi avviare la navigazione:'}
 }
+// guida dentro l'app
+let nav=null,fuori=0,ultimoRicalcolo=0,detti=new Set(),acceso0=false;
+function parla(t){
+  if(!window.speechSynthesis)return;
+  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='it-IT';speechSynthesis.speak(u);
+}
+// distanza dal percorso e metri gia' fatti: cerca prima vicino all'ultimo tratto
+function aggancia(p){
+  const k=Math.cos(p[0]*Math.PI/180)*111320,xy=q=>[(q[1]-p[1])*k,(q[0]-p[0])*111320];
+  function cerca(da,al){
+    let m={d:Infinity};
+    for(let i=da;i<al;i++){
+      const A=xy(giro.punti[i]),B=xy(giro.punti[i+1]),dx=B[0]-A[0],dy=B[1]-A[1];
+      const t=Math.max(0,Math.min(1,-(A[0]*dx+A[1]*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(A[0]+t*dx,A[1]+t*dy);
+      if(d<m.d)m={d,i,fatti:giro.cum[i]+t*(giro.cum[i+1]-giro.cum[i])};
+    }
+    return m;
+  }
+  const n=giro.punti.length-1;
+  let m=cerca(Math.max(0,giro.i-5),Math.min(n,giro.i+80));
+  if(m.d>60)m=cerca(0,n);
+  return m;
+}
+const metri=d=>d>=1000?(d/1000).toFixed(1)+' km':Math.max(10,Math.round(d/10)*10)+' metri';
+const freccia=x=>/ROUNDABOUT/.test(x)?'🔄':/ARRIVE/.test(x)?'🏁':/LEFT/.test(x)?'⬅️':/RIGHT/.test(x)?'➡️':/UTURN|U_TURN/.test(x)?'↩️':'⬆️';
+async function avanza(c){
+  if(nav===null||!giro)return;
+  const p=[c.latitude,c.longitude],m=aggancia(p),totale=giro.cum[giro.cum.length-1];
+  if(map.distance(p,giro.a)<40||(m.d<40&&totale-m.fatti<30)){parla('Sei arrivato a destinazione');fermaGuida();avvisa('🏁 Sei arrivato');return}
+  if(m.d>Math.max(60,c.accuracy||0)){
+    if(++fuori>=3&&Date.now()-ultimoRicalcolo>20000){
+      ultimoRicalcolo=Date.now();$('cosa').textContent='Ricalcolo…';parla('Ricalcolo il percorso');
+      const vecchio=giro;
+      try{
+        const nuovo=await calcola(vecchio.a);
+        if(nav===null||giro!==vecchio)return;
+        rotta.removeLayer(vecchio.linea);giro=nuovo;
+        giro.linea=L.polyline(giro.punti,{color:'#06f',weight:5,opacity:.85}).addTo(rotta);detti.clear();fuori=0;
+      }catch(e){$('cosa').textContent='Ricalcolo non riuscito, riprovo'}
+    }
+    return;
+  }
+  fuori=0;giro.i=m.i;
+  const n=giro.ist.findIndex(x=>x.routeOffsetInMeters>m.fatti+10&&x.maneuver!=='DEPART');
+  const x=giro.ist[n]||giro.ist[giro.ist.length-1],d=Math.max(0,x.routeOffsetInMeters-m.fatti);
+  $('freccia').textContent=freccia(x.maneuver||'');$('quanto').textContent=metri(d);$('cosa').textContent=x.message;
+  if(d<60){if(!detti.has('v'+n)){detti.add('v'+n);detti.add('l'+n);parla(x.message)}}
+  else if(d<400&&!detti.has('l'+n)){detti.add('l'+n);parla(`Tra ${metri(d)}, ${x.message}`)}
+}
+function avviaGuida(){
+  if(!giro||!navigator.geolocation)return;
+  fuori=0;detti.clear();giro.i=0;map.closePopup();
+  document.body.classList.add('inguida');$('guidabox').hidden=false;
+  $('freccia').textContent='⬆️';$('quanto').textContent='';$('cosa').textContent='Attendo il GPS…';
+  parla('Avvio la guida');
+  acceso0=vuoleAcceso;vuoleAcceso=true;schermo();
+  marcia=true;angolo=null;document.querySelector('[aria-label="Orientamento mappa"]').textContent='🧭';
+  map.invalidateSize();map.setView(pos,17);segui(true);
+  nav=navigator.geolocation.watchPosition(g=>{posiziona(g);orienta(g.coords);vicinoVelox();avanza(g.coords)},errPos,opzPos);
+}
+function fermaGuida(){
+  if(nav===null)return;
+  navigator.geolocation.clearWatch(nav);nav=null;
+  document.body.classList.remove('inguida');$('guidabox').hidden=true;
+  vuoleAcceso=acceso0;schermo();
+  marcia=false;ruota(0);document.querySelector('[aria-label="Orientamento mappa"]').textContent='N';
+  segui(false);map.invalidateSize();
+}
+$('stop').onclick=()=>{if(window.speechSynthesis)speechSynthesis.cancel();fermaGuida()};
 // autovelox fissi da OpenStreetMap
 const radar=L.layerGroup().addTo(map);
 let vedi=false,elencoVelox=[],centroVelox=null,audio=null,avvisati=new Set();
