@@ -8,6 +8,7 @@
 <title>Traffico</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-rotate@0.2.8/dist/leaflet-rotate.js"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:-apple-system,sans-serif;display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);background:#fff;color:#111}
@@ -37,6 +38,13 @@ body[data-sf=blu]{--bg:linear-gradient(160deg,#0b1f3a,#1d4e89);--fg:#fff;--btn:#
 body[data-sf=verde]{--bg:linear-gradient(160deg,#0f2e22,#2e7d52);--fg:#fff;--btn:#ffffff22;--bd:#ffffff44;--sm:#d3efe0}
 body[data-sf=tramonto]{--bg:linear-gradient(160deg,#3d1c52,#c2543c);--fg:#fff;--btn:#ffffff22;--bd:#ffffff44;--sm:#ffe0d6}
 option{color:#111}
+.base{filter:grayscale(1) opacity(.75)}
+.ctl{width:42px;height:42px;padding:0;font-size:19px;background:#fff!important;color:#111!important;border:2px solid #0003!important;display:block}
+body.esteso #bar,body.esteso #filtri,body.esteso #opz,body.esteso #lista{display:none}
+body.esteso #map{flex:1;height:auto}
+#legenda{margin-bottom:20px;background:#ffffffdd;color:#111;font-size:11px;padding:3px 6px;border-radius:6px}
+#legenda i{display:inline-block;width:14px;height:5px;margin:0 3px 1px 7px;border-radius:2px}
+#legenda i:first-child{margin-left:0}
 </style>
 </head>
 <body>
@@ -64,19 +72,19 @@ option{color:#111}
 <div id="stato"><span id="msg">Cerco la tua posizione…</span><span id="ver"></span></div>
 <div id="lista"></div>
 <script>
-const VERSIONE='1.2.0';
+const VERSIONE='1.3.0';
 const $=id=>document.getElementById(id);
 const mem={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let eventi=[],filtro='',intestazione='';
 let key=mem.get('ttkey')||'',pos=null,io,ultimo=0,strati=[],richiesta=0;
 $('raggio').value=mem.get('raggio')||'10';
-const map=L.map('map').setView([45.73,9.01],12);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap · Traffico © TomTom'}).addTo(map);
+const map=L.map('map',{rotate:true,touchRotate:true,rotateControl:false,bearing:0}).setView([45.73,9.01],12);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,className:'base',attribution:'© OpenStreetMap · Traffico © TomTom'}).addTo(map);
 const punti=L.layerGroup().addTo(map);
 function strato(){
   strati.forEach(s=>map.removeLayer(s));strati=[];
   if(!key)return;
-  strati=['flow/relative0','incidents/s3'].map(t=>L.tileLayer(`https://api.tomtom.com/traffic/map/4/tile/${t}/{z}/{x}/{y}.png?key=${encodeURIComponent(key)}&t=${Date.now()}`,{maxZoom:19}).addTo(map));
+  strati=['flow/relative0','incidents/s3'].map(t=>L.tileLayer(`https://api.tomtom.com/traffic/map/4/tile/${t}/{z}/{x}/{y}.png?key=${encodeURIComponent(key)}&t=${Date.now()}`,Object.assign({maxZoom:19},t.startsWith('flow')?{tileSize:512,zoomOffset:-1}:{})).addTo(map));
 }
 function chiedi(){
   const k=prompt('Incolla la API key TomTom',key);
@@ -109,7 +117,17 @@ async function carica(){
   }catch(e){if(n===richiesta)$('msg').textContent='Dati non disponibili: '+e.message}
 }
 function priorita(p){return [1,14].includes(p.iconCategory)?0:p.iconCategory===6?1:2}
+function popupAperto(){return !!(map._popup&&map._popup.isOpen())}
+let daRidisegnare=false;
+map.on('popupopen',e=>setTimeout(()=>{if(e.popup.isOpen())map.panTo(e.popup.getLatLng(),{animate:false})},50));
+map.on('popupclose',()=>setTimeout(()=>{
+  if(popupAperto())return;
+  if(daRidisegnare)disegna();
+  if(guida!==null&&pos)map.setView(pos,map.getZoom());
+},0));
 function disegna(){
+    if(popupAperto()){daRidisegnare=true;$('msg').textContent='Elenco in attesa: chiudi il riquadro';return}
+    daRidisegnare=false;
     const el=filtro?eventi.filter(i=>filtro.split(',').map(Number).includes(i.p.iconCategory)):eventi;
     punti.clearLayers();$('lista').replaceChildren();
     el.forEach(({p,d,ll})=>{
@@ -127,6 +145,7 @@ function disegna(){
     $('msg').textContent=`${el.length} segnalazioni ${intestazione}`;
 }
 document.querySelectorAll('#filtri button').forEach(b=>b.onclick=()=>{
+  map.closePopup();
   filtro=b.dataset.f;
   document.querySelectorAll('#filtri button').forEach(x=>x.classList.toggle('on',x===b));
   if(ultimo)disegna();
@@ -155,7 +174,9 @@ function segui(on){
   if(guida!==null){navigator.geolocation.clearWatch(guida);guida=null}
   if(on&&navigator.geolocation){
     guida=navigator.geolocation.watchPosition(g=>{
-      posiziona(g);map.setView(pos,Math.max(map.getZoom(),14));
+      posiziona(g);
+      if(!popupAperto())map.setView(pos,Math.max(map.getZoom(),14));
+      orienta(g.coords);
       if(!ultimaPos)ultimaPos=pos;
       if(dist(ultimaPos,pos)>=1&&Date.now()-Math.max(ultimo,provato)>=120000){ultimaPos=pos;provato=Date.now();carica()}
     },errPos,opzPos);
@@ -165,6 +186,28 @@ function segui(on){
 }
 $('segui').onclick=()=>segui(guida===null);
 map.on('dragstart',()=>{if(guida!==null)segui(false)});
+// orientamento: nord in alto oppure direzione di marcia
+let marcia=false;
+function ruota(g){if(map.setBearing)map.setBearing((g+360)%360)}
+function orienta(c){if(marcia&&!popupAperto()&&c.speed>1&&c.heading>=0)ruota(-c.heading)}
+function controllo(posizione,testo,titolo,azione){
+  const C=L.Control.extend({onAdd(){
+    const b=L.DomUtil.create('button','ctl');b.type='button';b.textContent=testo;b.setAttribute('aria-label',titolo);
+    L.DomEvent.disableClickPropagation(b);b.onclick=()=>azione(b);return b;
+  }});
+  new C({position:posizione}).addTo(map);
+}
+controllo('topright','⛶','Estendi mappa',b=>{
+  const on=document.body.classList.toggle('esteso');b.textContent=on?'✕':'⛶';
+  map.invalidateSize();if(guida!==null&&pos&&!popupAperto())map.setView(pos,map.getZoom());
+});
+controllo('topright','N','Orientamento mappa',b=>{
+  marcia=!marcia;b.textContent=marcia?'🧭':'N';
+  if(marcia)segui(true);else ruota(0);
+});
+const legenda=L.control({position:'bottomleft'});
+legenda.onAdd=()=>{const d=L.DomUtil.create('div');d.id='legenda';d.innerHTML='<i style="background:#2e9e3f"></i>scorrevole<i style="background:#f5a623"></i>rallentato<i style="background:#d9261c"></i>coda';return d};
+legenda.addTo(map);
 // schermo sempre acceso
 let blocco=null,vuoleAcceso=mem.get('acceso')==='1';
 async function schermo(){
