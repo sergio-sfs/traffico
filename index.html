@@ -45,12 +45,25 @@ body.esteso #map{flex:1;height:auto}
 #legenda{margin-bottom:20px;background:#ffffffdd;color:#111;font-size:11px;padding:3px 6px;border-radius:6px}
 #legenda i{display:inline-block;width:14px;height:5px;margin:0 3px 1px 7px;border-radius:2px}
 #legenda i:first-child{margin-left:0}
+#map{height:50%}
+#azioni{display:flex;gap:6px;padding:3px 8px}
+#azioni button{height:30px;line-height:16px;font-size:13px}
+#azioni button.on{background:#06f;border-color:#06f;color:#fff}
+body.esteso #azioni{display:none}
+#pan{position:fixed;inset:0;z-index:2000;background:#fff;color:#111;padding:calc(env(safe-area-inset-top) + 10px) 12px 12px;overflow:auto}
+#pan button,#pan input,#pan a.b,#rotta button,#rotta a.b{background:#f4f4f4;color:#111;border:1px solid #ccc}
+#pan button,#pan input{display:block;width:100%;height:auto;margin:8px 0;padding:11px;font-size:16px;border-radius:8px;white-space:normal;line-height:20px}
+#rotta{padding:4px 8px;font-size:13px}
+#rotta div{display:flex;gap:6px;margin-top:4px}
+#rotta a.b,#rotta button{height:30px;line-height:16px;font-size:13px}
+#avviso{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 56px);z-index:1500;background:#111d;color:#fff;padding:10px;border-radius:10px;font-size:15px;text-align:center;pointer-events:none}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <div id="bar">
 <button id="agg" aria-label="Aggiorna">🔄</button>
-<select id="raggio"><option value="5">5 km</option><option value="10" selected>10 km</option><option value="20">20 km</option></select>
+<select id="raggio"><option value="5">5 km</option><option value="10" selected>10 km</option><option value="20">20 km</option><option value="40">40 km</option></select>
 <a class="b" id="waze" target="_blank" rel="noopener">Waze</a>
 <a class="b" id="gmaps" target="_blank" rel="noopener">Google</a>
 <a class="b" id="amaps" target="_blank" rel="noopener">Mappe</a>
@@ -61,6 +74,11 @@ body.esteso #map{flex:1;height:auto}
 <button id="acceso">💡 Schermo</button>
 <select id="sfondo" aria-label="Sfondo"><option value="chiaro">🎨 Chiaro</option><option value="scuro">🎨 Scuro</option><option value="blu">🎨 Blu</option><option value="verde">🎨 Verde</option><option value="tramonto">🎨 Tramonto</option></select>
 </div>
+<div id="azioni">
+<button id="naviga">🧭 Naviga</button>
+<button id="condividi">📤 Condividi</button>
+<button id="velox">📷 Velox</button>
+</div>
 <div id="filtri">
 <button data-f="" class="on">Tutti</button>
 <button data-f="6">Code</button>
@@ -70,9 +88,12 @@ body.esteso #map{flex:1;height:auto}
 </div>
 <div id="map"></div>
 <div id="stato"><span id="msg">Cerco la tua posizione…</span><span id="ver"></span></div>
+<div id="rotta" hidden></div>
 <div id="lista"></div>
+<div id="avviso" hidden></div>
+<div id="pan" hidden></div>
 <script>
-const VERSIONE='1.3.0';
+const VERSIONE='1.4.0';
 const $=id=>document.getElementById(id);
 const mem={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let eventi=[],filtro='',intestazione='';
@@ -130,16 +151,25 @@ function disegna(){
     daRidisegnare=false;
     const el=filtro?eventi.filter(i=>filtro.split(',').map(Number).includes(i.p.iconCategory)):eventi;
     punti.clearLayers();$('lista').replaceChildren();
-    el.forEach(({p,d,ll})=>{
+    document.querySelectorAll('#filtri button').forEach(x=>{
+      if(!x.dataset.n)x.dataset.n=x.textContent;
+      const f=x.dataset.f.split(',').map(Number);
+      x.textContent=x.dataset.n+(x.dataset.f?' '+eventi.filter(i=>f.includes(i.p.iconCategory)).length:'');
+    });
+    if(!el.length)$('lista').textContent='Nessuna segnalazione di questo tipo nel raggio scelto. Prova ad aumentare i km.';
+    el.forEach(({p,d,ll},indice)=>{
       const titolo=(TIPI[p.iconCategory]||'ℹ️ Evento')+((p.roadNumbers||[]).length?' · '+p.roadNumbers.join(', '):'');
       const info=[d.toFixed(1)+' km',p.delay>0?'ritardo '+Math.max(1,Math.round(p.delay/60))+' min':'',(p.events||[]).map(e=>e.description).join(', ')].filter(Boolean).join(' · ');
       const div=document.createElement('div');div.className='i';
       const b=document.createElement('b');b.textContent=titolo;
+      const loc=document.createElement('small');loc.className='loc';loc.dataset.k=chiaveLuogo(ll);loc.textContent=luoghi[loc.dataset.k]?'📌 '+luoghi[loc.dataset.k]:'';
       const s1=document.createElement('small');s1.textContent=[p.from,p.to].filter(Boolean).join(' → ');
       const s2=document.createElement('small');s2.textContent=info;
-      div.append(b,s1,s2);
+      div.append(b,loc,s1,s2);
       const m=L.marker(ll,{icon:L.divIcon({className:'ico',html:(TIPI[p.iconCategory]||'ℹ️').split(' ')[0],iconSize:[30,30]})}).bindPopup(div.cloneNode(true)).addTo(punti);
-      div.onclick=()=>{map.setView(ll,15);m.openPopup()};
+      div.onclick=()=>{map.setView(ll,15);m.setPopupContent(div.cloneNode(true));m.openPopup()};
+      m.on('popupopen',()=>m.setPopupContent(div.cloneNode(true)));
+      if(indice<40)cercaLuogo(ll);
       $('lista').append(div);
     });
     $('msg').textContent=`${el.length} segnalazioni ${intestazione}`;
@@ -166,6 +196,8 @@ function localizza(){
     posiziona(g);
     map.setView(pos,guida===null?12:map.getZoom());
     strato();carica();
+    if(vedi&&(!centroVelox||dist(centroVelox,pos)>1))caricaVelox();
+    mostraCondivisa();
   },errPos,opzPos);
 }
 // segui posizione: segnalazioni ricaricate solo dopo 1 km e almeno 2 minuti (limite gratuito)
@@ -176,7 +208,7 @@ function segui(on){
     guida=navigator.geolocation.watchPosition(g=>{
       posiziona(g);
       if(!popupAperto())map.setView(pos,Math.max(map.getZoom(),14));
-      orienta(g.coords);
+      orienta(g.coords);vicinoVelox();
       if(!ultimaPos)ultimaPos=pos;
       if(dist(ultimaPos,pos)>=1&&Date.now()-Math.max(ultimo,provato)>=120000){ultimaPos=pos;provato=Date.now();carica()}
     },errPos,opzPos);
@@ -186,10 +218,32 @@ function segui(on){
 }
 $('segui').onclick=()=>segui(guida===null);
 map.on('dragstart',()=>{if(guida!==null)segui(false)});
-// orientamento: nord in alto oppure direzione di marcia
-let marcia=false;
+// orientamento: nord in alto oppure verso dove sei rivolto (bussola da fermo, GPS in movimento)
+let marcia=false,inMoto=0,angolo=null,lettoBussola=false;
 function ruota(g){if(map.setBearing)map.setBearing((g+360)%360)}
-function orienta(c){if(marcia&&!popupAperto()&&c.speed>1&&c.heading>=0)ruota(-c.heading)}
+function punta(h){
+  if(!marcia||popupAperto())return;
+  if(angolo!==null&&Math.abs(((h-angolo+540)%360)-180)<4)return;
+  angolo=h;ruota(-h);
+}
+function orienta(c){if(c.speed>2&&c.heading>=0){inMoto=Date.now();punta(c.heading)}}
+function bussola(e){
+  if(typeof e.webkitCompassHeading!=='number')return;
+  lettoBussola=true;
+  if(Date.now()-inMoto>5000)punta(e.webkitCompassHeading);
+}
+let tAvviso;
+function avvisa(t){$('avviso').textContent=t;$('avviso').hidden=false;clearTimeout(tAvviso);tAvviso=setTimeout(()=>$('avviso').hidden=true,5000)}
+async function cambiaOrientamento(b){
+  marcia=!marcia;angolo=null;b.textContent=marcia?'🧭':'N';
+  window.removeEventListener('deviceorientation',bussola);
+  if(!marcia){ruota(0);avvisa('Nord in alto');return}
+  let ok=true;
+  try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)ok=await DeviceOrientationEvent.requestPermission()==='granted'}catch(e){ok=false}
+  if(ok)window.addEventListener('deviceorientation',bussola);
+  segui(true);
+  avvisa(ok?'La mappa ruota verso dove sei rivolto':'Bussola non autorizzata: la mappa ruota solo in movimento');
+}
 function controllo(posizione,testo,titolo,azione){
   const C=L.Control.extend({onAdd(){
     const b=L.DomUtil.create('button','ctl');b.type='button';b.textContent=testo;b.setAttribute('aria-label',titolo);
@@ -201,10 +255,7 @@ controllo('topright','⛶','Estendi mappa',b=>{
   const on=document.body.classList.toggle('esteso');b.textContent=on?'✕':'⛶';
   map.invalidateSize();if(guida!==null&&pos&&!popupAperto())map.setView(pos,map.getZoom());
 });
-controllo('topright','N','Orientamento mappa',b=>{
-  marcia=!marcia;b.textContent=marcia?'🧭':'N';
-  if(marcia)segui(true);else ruota(0);
-});
+controllo('topright','N','Orientamento mappa',cambiaOrientamento);
 const legenda=L.control({position:'bottomleft'});
 legenda.onAdd=()=>{const d=L.DomUtil.create('div');d.id='legenda';d.innerHTML='<i style="background:#2e9e3f"></i>scorrevole<i style="background:#f5a623"></i>rallentato<i style="background:#d9261c"></i>coda';return d};
 legenda.addTo(map);
@@ -225,6 +276,148 @@ $('acceso').onclick=async()=>{
   vuoleAcceso=!(blocco&&!blocco.released);mem.set('acceso',vuoleAcceso?'1':'');
   if(!await schermo()&&vuoleAcceso)alert('Questo telefono non consente di tenere acceso lo schermo da qui.');
 };
+// localita' delle segnalazioni (una richiesta alla volta, con memoria)
+let luoghi={},coda=[],cercando=false;
+try{luoghi=JSON.parse(mem.get('luoghi'))||{}}catch(e){}
+const chiaveLuogo=ll=>ll[0].toFixed(3)+','+ll[1].toFixed(3);
+async function cercaLuogo(ll){
+  const k=chiaveLuogo(ll);
+  if(luoghi[k]||coda.includes(k)||!key)return;
+  coda.push(k);
+  if(cercando)return;
+  cercando=true;
+  while(coda.length){
+    const c=coda[0];
+    try{
+      const res=await fetch(`https://api.tomtom.com/search/2/reverseGeocode/${c}.json?key=${encodeURIComponent(key)}&language=it-IT`);
+      if(!res.ok){coda=[];break}
+      const a=(await res.json()).addresses?.[0]?.address||{};
+      const nome=[a.municipality,a.municipalitySubdivision].filter((x,i,t)=>x&&t.indexOf(x)===i).join(' - ');
+      if(nome){
+        luoghi[c]=nome+(a.countrySecondarySubdivision?' ('+a.countrySecondarySubdivision+')':'');
+        document.querySelectorAll('.loc').forEach(e=>{if(e.dataset.k===c)e.textContent='📌 '+luoghi[c]});
+      }
+    }catch(e){}
+    coda.shift();
+    await new Promise(f=>setTimeout(f,250));
+  }
+  mem.set('luoghi',JSON.stringify(Object.fromEntries(Object.entries(luoghi).slice(-300))));
+  cercando=false;
+}
+// pannello
+function pannello(titolo){
+  const p=$('pan');p.replaceChildren();p.hidden=false;
+  const h=document.createElement('b');h.textContent=titolo;p.append(h);
+  voce('✕ Chiudi',()=>p.hidden=true);
+  return p;
+}
+function voce(testo,azione){const b=document.createElement('button');b.textContent=testo;b.onclick=azione;$('pan').append(b);return b}
+// condivisione (la chiave non viene mai inclusa)
+async function invia(testo,url){
+  $('pan').hidden=true;
+  try{
+    if(navigator.share)await navigator.share({title:'Traffico',text:testo,url});
+    else{await navigator.clipboard.writeText(testo+' '+url);avvisa('Link copiato')}
+  }catch(e){if(e.name!=='AbortError')prompt('Copia il link',url)}
+}
+$('condividi').onclick=()=>{
+  if(!pos){avvisa('Posizione non ancora disponibile');return}
+  pannello('Condividi');
+  voce('📍 La mia posizione (Mappe)',()=>invia('Sono qui',`https://maps.apple.com/?ll=${pos[0]},${pos[1]}&q=${encodeURIComponent('Sono qui')}`));
+  voce('📍 La mia posizione (Google)',()=>invia('Sono qui',`https://www.google.com/maps/search/?api=1&query=${pos[0]},${pos[1]}`));
+  voce('🗺 La mappa che sto guardando',()=>{const c=map.getCenter();invia('Mappa traffico',`${location.origin}${location.pathname}?lat=${c.lat.toFixed(5)}&lon=${c.lng.toFixed(5)}&z=${map.getZoom()}`)});
+};
+// navigazione: ricerca destinazione, percorso con traffico, avvio nelle app di navigazione
+const rotta=L.layerGroup().addTo(map);
+$('naviga').onclick=()=>{
+  if(!key){avvisa('Inserisci prima la chiave con 🔑');return}
+  if(!pos){avvisa('Posizione non ancora disponibile');return}
+  const p=pannello('Dove vuoi andare?');
+  const f=document.createElement('form'),i=document.createElement('input'),ris=document.createElement('div');
+  i.type='search';i.placeholder='Indirizzo o luogo, poi Invio';f.append(i);p.append(f,ris);i.focus();
+  f.onsubmit=async e=>{
+    e.preventDefault();if(!i.value.trim())return;
+    ris.textContent='Cerco…';
+    try{
+      const res=await fetch(`https://api.tomtom.com/search/2/search/${encodeURIComponent(i.value.trim())}.json?key=${encodeURIComponent(key)}&lat=${pos[0]}&lon=${pos[1]}&limit=6&language=it-IT`);
+      if(!res.ok)throw new Error(res.status);
+      const trovati=(await res.json()).results||[];
+      ris.replaceChildren();
+      if(!trovati.length)ris.textContent='Nessun risultato.';
+      trovati.forEach(t=>{
+        const nome=[t.poi?.name,t.address?.freeformAddress].filter(Boolean).join(' · ');
+        const b=document.createElement('button');b.textContent=nome;b.onclick=()=>percorso([t.position.lat,t.position.lon],nome);ris.append(b);
+      });
+    }catch(e){ris.textContent='Ricerca non riuscita ('+e.message+').'}
+  };
+};
+async function percorso(a,nome){
+  $('pan').hidden=true;segui(false);rotta.clearLayers();
+  const box=$('rotta'),t=document.createElement('b'),riga=document.createElement('div');
+  box.replaceChildren(t,riga);box.hidden=false;t.textContent='Calcolo il percorso…';
+  const ll=a[0]+','+a[1];
+  [['Mappe',`https://maps.apple.com/?daddr=${ll}&dirflg=d`],['Google',`https://www.google.com/maps/dir/?api=1&destination=${ll}&travelmode=driving&dir_action=navigate`],['Waze',`https://waze.com/ul?ll=${ll}&navigate=yes`]].forEach(([n,u])=>{
+    const x=document.createElement('a');x.className='b';x.href=u;x.target='_blank';x.rel='noopener';x.textContent='▶ '+n;riga.append(x);
+  });
+  const passi=document.createElement('button');passi.textContent='📋';passi.hidden=true;
+  const via=document.createElement('button');via.textContent='✕';via.onclick=()=>{rotta.clearLayers();box.hidden=true;map.invalidateSize()};
+  riga.append(passi,via);map.invalidateSize();
+  L.marker(a,{icon:L.divIcon({className:'ico',html:'🏁',iconSize:[30,30]})}).bindPopup(nome.replace(/[<>&]/g,' ')).addTo(rotta);
+  try{
+    const res=await fetch(`https://api.tomtom.com/routing/1/calculateRoute/${pos[0]},${pos[1]}:${ll}/json?key=${encodeURIComponent(key)}&traffic=true&travelMode=car&instructionsType=text&language=it-IT`);
+    if(!res.ok)throw new Error(res.status);
+    const R=(await res.json()).routes[0],m=R.summary;
+    const linea=L.polyline(R.legs.flatMap(l=>l.points.map(q=>[q.latitude,q.longitude])),{color:'#06f',weight:5,opacity:.85}).addTo(rotta);
+    map.fitBounds(linea.getBounds(),{padding:[30,30]});
+    const arrivo=new Date(Date.now()+m.travelTimeInSeconds*1000).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+    t.textContent=`${(m.lengthInMeters/1000).toFixed(1)} km · ${Math.round(m.travelTimeInSeconds/60)} min (traffico +${Math.round((m.trafficDelayInSeconds||0)/60)}) · arrivo ${arrivo}`;
+    const ist=R.guidance?.instructions||[];
+    passi.hidden=!ist.length;
+    passi.onclick=()=>{pannello('Indicazioni');ist.forEach(x=>{const d=document.createElement('p');d.textContent=`${(x.routeOffsetInMeters/1000).toFixed(1)} km · ${x.message}`;$('pan').append(d)})};
+  }catch(e){t.textContent='Percorso non calcolato ('+e.message+'). Puoi avviare la navigazione:'}
+}
+// autovelox fissi da OpenStreetMap
+const radar=L.layerGroup().addTo(map);
+let vedi=false,elencoVelox=[],centroVelox=null,audio=null,avvisati=new Set();
+async function caricaVelox(){
+  if(!vedi||!pos)return;
+  centroVelox=pos;
+  const q=`[out:json][timeout:20];node["highway"="speed_camera"](around:${(+$('raggio').value)*1000},${pos[0]},${pos[1]});out;`;
+  try{
+    const res=await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q));
+    if(!res.ok)throw new Error(res.status);
+    elencoVelox=(await res.json()).elements||[];
+    if(!vedi)return;
+    radar.clearLayers();
+    elencoVelox.forEach(v=>{
+      const lim=String(v.tags?.maxspeed||'').replace(/[<>&]/g,'');
+      L.marker([v.lat,v.lon],{icon:L.divIcon({className:'ico',html:'📷',iconSize:[28,28]})}).bindPopup('📷 Autovelox fisso'+(lim?' · limite '+lim:'')).addTo(radar);
+    });
+    avvisa(`${elencoVelox.length} autovelox fissi in mappa (dati OpenStreetMap, non completi)`);
+  }catch(e){centroVelox=null;avvisa('Autovelox non disponibili, riprova tra poco')}
+}
+function suona(){
+  if(!audio)return;
+  const o=audio.createOscillator();o.frequency.value=880;o.connect(audio.destination);o.start();o.stop(audio.currentTime+.4);
+}
+function vicinoVelox(){
+  if(!vedi||!pos)return;
+  if(centroVelox&&dist(centroVelox,pos)>(+$('raggio').value)/2)caricaVelox();
+  elencoVelox.forEach(v=>{
+    const d=dist(pos,[v.lat,v.lon]);
+    if(d<.5&&!avvisati.has(v.id)){avvisati.add(v.id);avvisa(`📷 Autovelox a ${Math.round(d*1000)} m`);suona()}
+    else if(d>1)avvisati.delete(v.id);
+  });
+}
+function accendiVelox(on){
+  vedi=on;$('velox').classList.toggle('on',on);mem.set('velox',on?'1':'');
+  if(on)caricaVelox();else{radar.clearLayers();elencoVelox=[];centroVelox=null}
+}
+$('velox').onclick=()=>{
+  try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}
+  accendiVelox(!vedi);
+};
+$('velox').classList.toggle('on',mem.get('velox')==='1');vedi=mem.get('velox')==='1';
 // sfondo
 $('sfondo').value=mem.get('sfondo')||'chiaro';
 document.body.dataset.sf=$('sfondo').value;
@@ -234,7 +427,8 @@ $('ver').textContent='v'+VERSIONE;
 async function controllaVersione(){
   try{
     const {v}=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();
-    if(v&&v!==VERSIONE&&new URLSearchParams(location.search).get('v')!==v)location.replace('?v='+encodeURIComponent(v));
+    const q=new URLSearchParams(location.search);
+    if(v&&v!==VERSIONE&&q.get('v')!==v){q.set('v',v);location.replace('?'+q)}
   }catch(e){}
 }
 controllaVersione();
@@ -242,11 +436,23 @@ setInterval(()=>{if(!document.hidden)controllaVersione()},600000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){controllaVersione();schermo()}});
 $('agg').onclick=localizza;
 $('chiave').onclick=chiedi;
-$('raggio').onchange=()=>{mem.set('raggio',$('raggio').value);carica()};
+$('raggio').onchange=()=>{mem.set('raggio',$('raggio').value);carica();caricaVelox()};
 setInterval(()=>{if(!document.hidden&&Date.now()-ultimo>=300000)localizza()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-ultimo>=300000)localizza()});
+// mappa ricevuta da un link condiviso
+let condivisa=null;
+{const q=new URLSearchParams(location.search),la=parseFloat(q.get('lat')),lo=parseFloat(q.get('lon'));
+if(isFinite(la)&&isFinite(lo))condivisa=[la,lo,Math.min(19,Math.max(3,parseInt(q.get('z'))||13))]}
+function mostraCondivisa(){
+  if(!condivisa)return;
+  map.setView([condivisa[0],condivisa[1]],condivisa[2]);
+  L.circleMarker([condivisa[0],condivisa[1]],{radius:7,color:'#80f'}).addTo(map);
+  condivisa=null;
+}
+const daLink=!!condivisa;
+if(daLink)map.setView([condivisa[0],condivisa[1]],condivisa[2]);
 localizza();
-if(mem.get('segui'))segui(true);
+if(mem.get('segui')&&!daLink)segui(true);
 schermo();
 </script>
 </body>
