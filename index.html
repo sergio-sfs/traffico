@@ -58,6 +58,7 @@ body.esteso #azioni{display:none}
 #rotta a.b,#rotta button{height:30px;line-height:16px;font-size:13px}
 #avviso{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 56px);z-index:1500;background:#111d;color:#fff;padding:10px;border-radius:10px;font-size:15px;text-align:center;pointer-events:none}
 [hidden]{display:none!important}
+@media (display-mode:standalone){body{padding-top:calc(env(safe-area-inset-top) + 18px)}#avviso{top:calc(env(safe-area-inset-top) + 74px)}}
 </style>
 </head>
 <body>
@@ -93,7 +94,7 @@ body.esteso #azioni{display:none}
 <div id="avviso" hidden></div>
 <div id="pan" hidden></div>
 <script>
-const VERSIONE='1.4.1';
+const VERSIONE='1.4.2';
 const $=id=>document.getElementById(id);
 const mem={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let eventi=[],filtro='',intestazione='';
