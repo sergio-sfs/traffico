@@ -69,6 +69,11 @@ body.app #avviso{top:calc(env(safe-area-inset-top) + 96px)}
 #guidabox button{flex:0 0 52px;background:#fff;color:#111}
 body.inguida #bar,body.inguida #filtri,body.inguida #opz,body.inguida #azioni,body.inguida #lista,body.inguida #rotta{display:none}
 body.inguida #map{flex:1;height:auto}
+#pan .voceluogo{display:flex;gap:6px;align-items:stretch}
+#pan .voceluogo button{width:46px;flex:0 0 46px;margin:3px 0;padding:6px 0}
+#pan .voceluogo button:first-child{flex:1;width:auto;padding:8px;text-align:left;font-size:14px}
+#pan h4{margin:14px 0 2px}
+#pan a.b{display:block;border-radius:8px;margin:14px 0;padding:11px;height:auto}
 </style>
 </head>
 <body>
@@ -105,7 +110,7 @@ body.inguida #map{flex:1;height:auto}
 <div id="avviso" hidden></div>
 <div id="pan" hidden></div>
 <script>
-const VERSIONE='1.6.0';
+const VERSIONE='1.7.0';
 const $=id=>document.getElementById(id);
 // aperta dall'icona in Home: iOS sfoca la fascia in alto
 if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.body.classList.add('app');
@@ -118,13 +123,18 @@ const stradale=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{max
 const punti=L.layerGroup().addTo(map);
 let topo=false;
 const sentieri=L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:19,maxNativeZoom:17,attribution:'© OpenStreetMap, SRTM · © OpenTopoMap (CC-BY-SA)'});
+const segnati=Object.fromEntries(['hiking','cycling','mtb'].map(t=>[t,L.tileLayer(`https://tile.waymarkedtrails.org/${t}/{z}/{x}/{y}.png`,{maxZoom:19,maxNativeZoom:18,zIndex:3,attribution:'Percorsi © waymarkedtrails.org (CC-BY-SA)'})]));
+function percorsiSegnati(){
+  const visti=!topo?[]:modo==='bicycle'?['cycling','mtb']:['hiking'];
+  Object.entries(segnati).forEach(([t,l])=>{if(visti.includes(t))l.addTo(map);else map.removeLayer(l)});
+}
 function mappaSentieri(on){
   if(on===topo)return;
   topo=on;
   map.removeLayer(on?stradale:sentieri);(on?sentieri:stradale).addTo(map).bringToBack();
   const l=document.getElementById('legenda');if(l)l.hidden=on;
   document.querySelector('[aria-label="Mappa sentieri"]')?.classList.toggle('sel',on);
-  strato();
+  strato();percorsiSegnati();
 }
 function strato(){
   strati.forEach(s=>map.removeLayer(s));strati=[];
@@ -280,7 +290,10 @@ controllo('topright','⛶','Estendi mappa',b=>{
   map.invalidateSize();if(guida!==null&&pos&&!popupAperto())map.setView(pos,map.getZoom());
 });
 controllo('topright','N','Orientamento mappa',cambiaOrientamento);
-controllo('topright','🏔','Mappa sentieri',()=>mappaSentieri(!topo));
+controllo('topright','🏔','Mappa sentieri',()=>{
+  mappaSentieri(!topo);
+  if(typeof avvisa==='function')avvisa(topo?'Mappa sentieri con percorsi segnati':'Mappa traffico');
+});
 const legenda=L.control({position:'bottomleft'});
 legenda.onAdd=()=>{const d=L.DomUtil.create('div');d.id='legenda';d.innerHTML='<i style="background:#2e9e3f"></i>scorrevole<i style="background:#f5a623"></i>rallentato<i style="background:#d9261c"></i>coda';return d};
 legenda.addTo(map);
@@ -393,11 +406,38 @@ function sceltaModo(dove){
   dove.append(riga);
 }
 // tieni premuto sulla mappa: destinazione anche senza indirizzo (sentieri, cime, parchi)
+const leggi=k=>{try{const v=JSON.parse(mem.get(k));return Array.isArray(v)?v:[]}catch(e){return []}};
+let storia=leggi('storia'),preferiti=leggi('preferiti');
+const uguale=(x,y)=>x.a[0].toFixed(4)===y.a[0].toFixed(4)&&x.a[1].toFixed(4)===y.a[1].toFixed(4);
+function salvaLuoghi(){mem.set('storia',JSON.stringify(storia));mem.set('preferiti',JSON.stringify(preferiti))}
+function ricorda(a,n){const v={a,n};storia=[v,...storia.filter(x=>!uguale(x,v))].slice(0,30);salvaLuoghi()}
+function elencoLuoghi(box){
+  box.replaceChildren();
+  const titolo=t=>{const h=document.createElement('h4');h.textContent=t;box.append(h)};
+  const tasto=(dove,t,nome,azione)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('aria-label',nome);b.onclick=azione;dove.append(b)};
+  function riga(v,pref){
+    const d=document.createElement('div');d.className='voceluogo';box.append(d);
+    const noto=preferiti.find(x=>uguale(x,v));
+    tasto(d,(noto||v).n,'Vai',()=>percorso(v.a,(noto||v).n));
+    tasto(d,noto?'★':'☆',noto?'Togli dai preferiti':'Aggiungi ai preferiti',()=>{
+      if(noto){if(pref&&!confirm('Togliere dai preferiti?'))return;preferiti=preferiti.filter(x=>x!==noto)}
+      else preferiti.push({a:v.a,n:v.n});
+      salvaLuoghi();elencoLuoghi(box);
+    });
+    if(pref)tasto(d,'✏️','Rinomina',()=>{const n=prompt('Nome del preferito',v.n);if(n&&n.trim()){v.n=n.trim();salvaLuoghi();elencoLuoghi(box)}});
+    else tasto(d,'🗑','Elimina',()=>{storia=storia.filter(x=>x!==v);salvaLuoghi();elencoLuoghi(box)});
+  }
+  if(preferiti.length){titolo('⭐ Preferiti');preferiti.forEach(v=>riga(v,true))}
+  if(storia.length){
+    titolo('🕘 Cronologia');storia.forEach(v=>riga(v,false));
+    tasto(box,'Svuota cronologia','Svuota cronologia',()=>{if(confirm('Cancellare tutta la cronologia?')){storia=[];salvaLuoghi();elencoLuoghi(box)}});
+  }
+}
 map.on('contextmenu',e=>{
   if(!pos||nav!==null)return;
   const a=[e.latlng.lat,e.latlng.lng];
   sceltaModo(pannello('Andare nel punto scelto?'));
-  voce('➡️ Calcola percorso',()=>percorso(a,'Punto sulla mappa'));
+  voce('➡️ Calcola percorso',()=>percorso(a,`Punto ${a[0].toFixed(4)}, ${a[1].toFixed(4)}`));
 });
 $('naviga').onclick=()=>{
   if(!key){avvisa('Inserisci prima la chiave con 🔑');return}
@@ -408,7 +448,10 @@ $('naviga').onclick=()=>{
   const f=document.createElement('form'),i=document.createElement('input'),ris=document.createElement('div');
   i.type='search';i.enterKeyHint='search';i.placeholder='Indirizzo o luogo';
   const cerca=document.createElement('button');cerca.type='submit';cerca.textContent='🔍 Cerca';
-  f.append(i,cerca);p.append(f,aiuto,ris);i.focus();
+  f.append(i,cerca);
+  const salvati=document.createElement('div'),rel=document.createElement('a');
+  rel.className='b';rel.href='https://www.geoportale.regione.lombardia.it/';rel.target='_blank';rel.rel='noopener';rel.textContent='🥾 Catasto sentieri: Geoportale Lombardia';
+  p.append(f,aiuto,ris,salvati,rel);elencoLuoghi(salvati);
   f.onsubmit=async e=>{
     e.preventDefault();if(!i.value.trim())return;
     i.blur();
@@ -428,6 +471,7 @@ $('naviga').onclick=()=>{
   };
 };
 async function percorso(a,nome){
+  ricorda(a,nome);
   $('pan').hidden=true;fermaGuida();segui(false);rotta.clearLayers();giro=null;
   const box=$('rotta'),t=document.createElement('b'),riga=document.createElement('div');
   box.replaceChildren(t,riga);box.hidden=false;t.textContent='Calcolo il percorso…';
@@ -448,7 +492,7 @@ async function percorso(a,nome){
     const nuovo=await calcola(a,mz);
     if(!box.contains(t))return;
     giro=nuovo;const m=giro.m;
-    mappaSentieri(mz!=='car');
+    mappaSentieri(mz!=='car');percorsiSegnati();
     const linea=giro.linea=L.polyline(giro.punti,{color:'#06f',weight:5,opacity:.85}).addTo(rotta);
     parti.hidden=!giro.ist.length;
     map.fitBounds(linea.getBounds(),{padding:[30,30]});
