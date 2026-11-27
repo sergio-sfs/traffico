@@ -58,7 +58,10 @@ body.esteso #azioni{display:none}
 #rotta a.b,#rotta button{height:30px;line-height:16px;font-size:13px}
 #avviso{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 56px);z-index:1500;background:#111d;color:#fff;padding:10px;border-radius:10px;font-size:15px;text-align:center;pointer-events:none}
 [hidden]{display:none!important}
-@media (display-mode:standalone){body{padding-top:calc(env(safe-area-inset-top) + 18px)}#avviso{top:calc(env(safe-area-inset-top) + 74px)}}
+body.app{padding-top:calc(env(safe-area-inset-top) + 40px)}
+body.app #map{height:46%}
+body.app.esteso #map,body.app.inguida #map{height:auto}
+body.app #avviso{top:calc(env(safe-area-inset-top) + 96px)}
 #guidabox{background:#0a3d91;color:#fff;padding:8px 10px;display:flex;gap:10px;align-items:center}
 #guidabox span{font-size:30px}#guidabox div{flex:1;font-size:15px}#guidabox b{font-size:20px;display:block}
 #guidabox button{flex:0 0 64px;background:#fff;color:#111}
@@ -100,8 +103,10 @@ body.inguida #map{flex:1;height:auto}
 <div id="avviso" hidden></div>
 <div id="pan" hidden></div>
 <script>
-const VERSIONE='1.5.0';
+const VERSIONE='1.5.1';
 const $=id=>document.getElementById(id);
+// aperta dall'icona in Home: iOS sfoca la fascia in alto
+if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.body.classList.add('app');
 const mem={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let eventi=[],filtro='',intestazione='';
 let key=mem.get('ttkey')||'',pos=null,io,ultimo=0,strati=[],richiesta=0;
