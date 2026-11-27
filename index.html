@@ -94,6 +94,7 @@ body.inguida #map{flex:1;height:auto}
 <button id="naviga">🧭 Naviga</button>
 <button id="condividi">📤 Condividi</button>
 <button id="velox">📷 Velox</button>
+<button id="parcheggio">🅿️ Park</button>
 </div>
 <div id="filtri">
 <button data-f="" class="on">Tutti</button>
@@ -110,7 +111,7 @@ body.inguida #map{flex:1;height:auto}
 <div id="avviso" hidden></div>
 <div id="pan" hidden></div>
 <script>
-const VERSIONE='1.7.0';
+const VERSIONE='1.8.0';
 const $=id=>document.getElementById(id);
 // aperta dall'icona in Home: iOS sfoca la fascia in alto
 if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.body.classList.add('app');
@@ -470,8 +471,8 @@ $('naviga').onclick=()=>{
     }catch(e){ris.textContent='Ricerca non riuscita ('+e.message+').'}
   };
 };
-async function percorso(a,nome){
-  ricorda(a,nome);
+async function percorso(a,nome,alParcheggio){
+  if(!alParcheggio)ricorda(a,nome);
   $('pan').hidden=true;fermaGuida();segui(false);rotta.clearLayers();giro=null;
   const box=$('rotta'),t=document.createElement('b'),riga=document.createElement('div');
   box.replaceChildren(t,riga);box.hidden=false;t.textContent='Calcolo il percorso…';
@@ -492,7 +493,7 @@ async function percorso(a,nome){
     const nuovo=await calcola(a,mz);
     if(!box.contains(t))return;
     giro=nuovo;const m=giro.m;
-    mappaSentieri(mz!=='car');percorsiSegnati();
+    mappaSentieri(mz!=='car'&&!alParcheggio);percorsiSegnati();
     const linea=giro.linea=L.polyline(giro.punti,{color:'#06f',weight:5,opacity:.85}).addTo(rotta);
     parti.hidden=!giro.ist.length;
     map.fitBounds(linea.getBounds(),{padding:[30,30]});
@@ -584,6 +585,51 @@ function fermaGuida(){
   segui(false);map.invalidateSize();
 }
 $('stop').onclick=()=>{if(window.speechSynthesis)speechSynthesis.cancel();fermaGuida()};
+// parcheggio di auto e bici
+const MEZZI={auto:['🚗','Auto'],bici:['🚲','Bici']};
+let park={};
+try{park=JSON.parse(mem.get('park'))||{}}catch(e){}
+const segniPark=L.layerGroup().addTo(map);
+function quando(v){return new Date(v.t).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}
+function disegnaPark(){
+  segniPark.clearLayers();
+  Object.entries(park).forEach(([k,v])=>{
+    const d=document.createElement('div');d.textContent=`🅿️ ${MEZZI[k][1]} · ${quando(v)}${v.nota?' · '+v.nota:''}`;
+    L.marker(v.a,{icon:L.divIcon({className:'ico',html:MEZZI[k][0],iconSize:[34,34]})}).bindPopup(d).addTo(segniPark);
+  });
+  $('parcheggio').classList.toggle('on',Object.keys(park).length>0);
+}
+function salvaPark(){mem.set('park',JSON.stringify(park));disegnaPark()}
+function memorizza(k){
+  if(!navigator.geolocation){avvisa('GPS non disponibile');return}
+  $('pan').hidden=true;avvisa('Rilevo la posizione…');
+  navigator.geolocation.getCurrentPosition(g=>{
+    posiziona(g);
+    const nota=prompt('Nota facoltativa (piano, via, posto)','');
+    park[k]={a:pos,t:Date.now(),nota:(nota||'').trim(),acc:Math.round(g.coords.accuracy||0)};
+    salvaPark();map.setView(pos,17);
+    avvisa(`${MEZZI[k][0]} Parcheggio salvato${park[k].acc?' (precisione ±'+park[k].acc+' m)':''}`);
+  },()=>avvisa('Posizione non disponibile: parcheggio non salvato'),{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+}
+$('parcheggio').onclick=()=>{
+  pannello('Parcheggio');
+  Object.entries(MEZZI).forEach(([k,[icona,nome]])=>{
+    const v=park[k],h=document.createElement('h4');h.textContent=`${icona} ${nome}`;$('pan').append(h);
+    if(v){
+      const p=document.createElement('div');
+      p.textContent=`Salvato il ${quando(v)}${pos?' · a '+metri(map.distance(pos,v.a))+' in linea d’aria':''}${v.nota?' · '+v.nota:''}`;$('pan').append(p);
+      voce('🚶 Portami lì',()=>{
+        if(!pos){avvisa('Posizione non ancora disponibile');return}
+        const prima=modo;modo='pedestrian';percorso(v.a,`Parcheggio ${nome}`,true);modo=prima;
+      });
+      voce('🗺 Mostra sulla mappa',()=>{$('pan').hidden=true;segui(false);map.setView(v.a,17)});
+      voce('📤 Condividi',()=>invia(`${nome} parcheggiata qui`,`https://maps.apple.com/?ll=${v.a[0]},${v.a[1]}&q=${encodeURIComponent('Parcheggio '+nome)}`));
+      voce('🗑 Cancella',()=>{if(confirm(`Cancellare il parcheggio ${nome}?`)){delete park[k];salvaPark();$('parcheggio').onclick()}});
+    }
+    voce(v?'📍 Sostituisci con la posizione attuale':'📍 Salva la posizione attuale',()=>{if(!v||confirm('Sostituire il parcheggio salvato?'))memorizza(k)});
+  });
+};
+disegnaPark();
 // autovelox fissi da OpenStreetMap
 const radar=L.layerGroup().addTo(map);
 let vedi=false,elencoVelox=[],centroVelox=null,audio=null,avvisati=new Set();
