@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Traffico">
+<title>Traffico</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,sans-serif;display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);background:#fff;color:#111}
+#bar{display:flex;gap:6px;padding:8px}
+button,select,a.b{flex:1;font-size:15px;padding:9px 4px;border:1px solid #ccc;border-radius:8px;background:#f4f4f4;color:#111;text-align:center;text-decoration:none}
+#map{height:55%}
+#stato{font-size:13px;color:#555;padding:6px 10px}
+#lista{flex:1;overflow:auto;padding:0 10px}
+.i{padding:8px 0;border-bottom:1px solid #eee;font-size:14px;cursor:pointer}
+.i small{color:#666;display:block}
+</style>
+</head>
+<body>
+<div id="bar">
+<button id="agg">🔄 Aggiorna</button>
+<select id="raggio"><option value="5">5 km</option><option value="10" selected>10 km</option><option value="20">20 km</option></select>
+<a class="b" id="waze" target="_blank" rel="noopener">Waze</a>
+<a class="b" id="gmaps" target="_blank" rel="noopener">Google</a>
+<button id="chiave" style="flex:0 0 42px">🔑</button>
+</div>
+<div id="map"></div>
+<div id="stato">Cerco la tua posizione…</div>
+<div id="lista"></div>
+<script>
+const $=id=>document.getElementById(id);
+const mem={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let key=mem.get('ttkey')||'',pos=null,io,ultimo=0,strati=[],richiesta=0;
+$('raggio').value=mem.get('raggio')||'10';
+const map=L.map('map').setView([45.73,9.01],12);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap · Traffico © TomTom'}).addTo(map);
+const punti=L.layerGroup().addTo(map);
+function strato(){
+  strati.forEach(s=>map.removeLayer(s));strati=[];
+  if(!key)return;
+  strati=['flow/relative0','incidents/s3'].map(t=>L.tileLayer(`https://api.tomtom.com/traffic/map/4/tile/${t}/{z}/{x}/{y}.png?key=${encodeURIComponent(key)}&t=${Date.now()}`,{maxZoom:19}).addTo(map));
+}
+function chiedi(){
+  const k=prompt('Incolla la API key TomTom',key);
+  if(k===null)return;
+  key=k.trim();mem.set('ttkey',key);strato();carica();
+}
+const TIPI={1:'💥 Incidente',2:'🌫️ Nebbia',3:'⚠️ Pericolo',4:'🌧️ Pioggia',5:'🧊 Ghiaccio',6:'🚗 Coda',7:'↔️ Corsia chiusa',8:'⛔ Strada chiusa',9:'🚧 Lavori',10:'💨 Vento',11:'🌊 Allagamento',14:'🛠️ Veicolo in panne'};
+function dist(a,b){return map.distance(a,b)/1000}
+async function carica(){
+  if(!pos)return;
+  if(!key){$('stato').textContent='Tocca 🔑 e inserisci la chiave TomTom.';return}
+  const n=++richiesta,r=+$('raggio').value,dLat=r/111,dLon=r/(111*Math.cos(pos[0]*Math.PI/180));
+  const q=new URLSearchParams({key,bbox:[pos[1]-dLon,pos[0]-dLat,pos[1]+dLon,pos[0]+dLat].map(v=>v.toFixed(5)).join(','),
+    fields:'{incidents{geometry{type,coordinates},properties{iconCategory,events{description},from,to,delay,length,roadNumbers}}}',language:'it-IT',timeValidityFilter:'present'});
+  $('stato').textContent='Aggiorno…';
+  try{
+    const res=await fetch('https://api.tomtom.com/traffic/services/5/incidentDetails?'+q);
+    if(!res.ok)throw new Error(res.status==429?'limite gratuito raggiunto':res.status==403?'chiave non valida o non autorizzata':'errore '+res.status);
+    const dati=await res.json();
+    if(n!==richiesta)return;
+    const el=(dati.incidents||[]).map(i=>{
+      const g=i.geometry,c=g.type==='Point'?[g.coordinates]:g.coordinates;
+      let best=null,d=Infinity;
+      c.forEach(p=>{const x=dist(pos,[p[1],p[0]]);if(x<d){d=x;best=[p[1],p[0]]}});
+      return {p:i.properties,d,ll:best};
+    }).filter(i=>i.d<=r).sort((a,b)=>a.d-b.d);
+    punti.clearLayers();$('lista').replaceChildren();
+    el.forEach(({p,d,ll})=>{
+      const titolo=(TIPI[p.iconCategory]||'ℹ️ Evento')+((p.roadNumbers||[]).length?' · '+p.roadNumbers.join(', '):'');
+      const info=[d.toFixed(1)+' km',p.delay>0?'ritardo '+Math.max(1,Math.round(p.delay/60))+' min':'',(p.events||[]).map(e=>e.description).join(', ')].filter(Boolean).join(' · ');
+      const div=document.createElement('div');div.className='i';
+      const b=document.createElement('b');b.textContent=titolo;
+      const s1=document.createElement('small');s1.textContent=[p.from,p.to].filter(Boolean).join(' → ');
+      const s2=document.createElement('small');s2.textContent=info;
+      div.append(b,s1,s2);
+      const m=L.circleMarker(ll,{radius:6,color:'#c00'}).bindPopup(div.cloneNode(true)).addTo(punti);
+      div.onclick=()=>{map.setView(ll,15);m.openPopup()};
+      $('lista').append(div);
+    });
+    ultimo=Date.now();
+    $('stato').textContent=`${el.length} segnalazioni entro ${r} km · ${new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}`;
+  }catch(e){if(n===richiesta)$('stato').textContent='Dati non disponibili: '+e.message}
+}
+function localizza(){
+  if(!navigator.geolocation){$('stato').textContent='GPS non disponibile.';return}
+  navigator.geolocation.getCurrentPosition(g=>{
+    pos=[g.coords.latitude,g.coords.longitude];
+    map.setView(pos,12);
+    if(io)io.setLatLng(pos);else io=L.circleMarker(pos,{radius:8,color:'#06f',fillOpacity:1}).addTo(map);
+    $('waze').href=`https://waze.com/ul?ll=${pos[0]},${pos[1]}&z=13`;
+    $('gmaps').href=`https://www.google.com/maps/@?api=1&map_action=map&center=${pos[0]},${pos[1]}&zoom=13&layer=traffic`;
+    strato();carica();
+  },()=>$('stato').textContent='Posizione non autorizzata o non disponibile.',{enableHighAccuracy:true,timeout:15000});
+}
+$('agg').onclick=localizza;
+$('chiave').onclick=chiedi;
+$('raggio').onchange=()=>{mem.set('raggio',$('raggio').value);carica()};
+setInterval(()=>{if(!document.hidden&&Date.now()-ultimo>=300000)localizza()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-ultimo>=300000)localizza()});
+localizza();
+</script>
+</body>
+</html>
