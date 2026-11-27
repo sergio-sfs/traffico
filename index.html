@@ -93,7 +93,7 @@ body.esteso #azioni{display:none}
 <div id="avviso" hidden></div>
 <div id="pan" hidden></div>
 <script>
-const VERSIONE='1.4.0';
+const VERSIONE='1.4.1';
 const $=id=>document.getElementById(id);
 const mem={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let eventi=[],filtro='',intestazione='';
@@ -334,15 +334,19 @@ $('naviga').onclick=()=>{
   if(!pos){avvisa('Posizione non ancora disponibile');return}
   const p=pannello('Dove vuoi andare?');
   const f=document.createElement('form'),i=document.createElement('input'),ris=document.createElement('div');
-  i.type='search';i.placeholder='Indirizzo o luogo, poi Invio';f.append(i);p.append(f,ris);i.focus();
+  i.type='search';i.enterKeyHint='search';i.placeholder='Indirizzo o luogo';
+  const cerca=document.createElement('button');cerca.type='submit';cerca.textContent='🔍 Cerca';
+  f.append(i,cerca);p.append(f,ris);i.focus();
   f.onsubmit=async e=>{
     e.preventDefault();if(!i.value.trim())return;
+    i.blur();
     ris.textContent='Cerco…';
     try{
       const res=await fetch(`https://api.tomtom.com/search/2/search/${encodeURIComponent(i.value.trim())}.json?key=${encodeURIComponent(key)}&lat=${pos[0]}&lon=${pos[1]}&limit=6&language=it-IT`);
       if(!res.ok)throw new Error(res.status);
       const trovati=(await res.json()).results||[];
       ris.replaceChildren();
+      if(trovati.length)ris.append('Tocca il risultato giusto:');
       if(!trovati.length)ris.textContent='Nessun risultato.';
       trovati.forEach(t=>{
         const nome=[t.poi?.name,t.address?.freeformAddress].filter(Boolean).join(' · ');
