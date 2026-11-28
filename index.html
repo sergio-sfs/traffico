@@ -131,7 +131,7 @@ body.inguida #temi{display:none}
 <div id="avviso" hidden></div>
 <div id="pan" hidden></div>
 <script>
-const VERSIONE='1.14.0';
+const VERSIONE='1.15.0';
 const $=id=>document.getElementById(id);
 // aperta dall'icona in Home: iOS sfoca la fascia in alto
 if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.body.classList.add('app');
@@ -509,6 +509,8 @@ function sitiUtili(){
    ['🏔 OpenTopoMap: rilievi e sentieri',`https://opentopomap.org/#map=${z}/${la}/${lo}`],
    ['🗺 CyclOSM: mappa per ciclisti',`https://www.cyclosm.org/#map=${z}/${la}/${lo}/cyclosm`],
    ['📈 BRouter: percorsi con profilo altimetrico',`https://brouter.de/brouter-web/#map=${z}/${la}/${lo}/standard`],
+   ['🚴 Piste-ciclabili.com: Lombardia','https://www.piste-ciclabili.com/regione-lombardia'],
+   ['⛰ Escursione.it: sentieri in Lombardia','https://escursione.it/percorsi/regione/lombardia'],
    ['🇪🇺 EuroVelo 5, sito ufficiale','https://en.eurovelo.com/ev5'],
    ['🥾 Geoportale Lombardia (catasto sentieri)','https://www.geoportale.regione.lombardia.it/']
   ].forEach(([n,u])=>{const a=document.createElement('a');a.className='b sito';a.href=u;a.target='_blank';a.rel='noopener';a.textContent=n;$('pan').append(a)});
@@ -667,6 +669,8 @@ async function schedaPercorso(id,sito,nome){
   $('pan').append(dove,attesa);
   link($('pan'),'📍 Scheda sul percorso (Waymarked Trails)',`https://${sito}.waymarkedtrails.org/#route?id=${id}`);
   link($('pan'),'🔎 Cerca descrizioni in italiano (Google)','https://www.google.com/search?hl=it&lr=lang_it&q='+encodeURIComponent(`${sito==='hiking'?'sentiero':'percorso ciclabile'} ${nome.replace(/^\S+ /,'').replace(/ · /,' ')}`));
+  const dedicato=sito==='hiking'?['escursione.it','⛰ Cerca su Escursione.it']:['piste-ciclabili.com','🚴 Cerca su Piste-ciclabili.com'];
+  link($('pan'),dedicato[1],'https://www.google.com/search?hl=it&q='+encodeURIComponent(`site:${dedicato[0]} ${nome.replace(/^\S+ /,'').replace(/ · /,' ')}`));
   link($('pan'),'🌍 Tracciato su OpenStreetMap',`https://www.openstreetmap.org/relation/${id}`);
   try{
     const t=(await scarica(`https://api.openstreetmap.org/api/0.6/relation/${id}.json`,12000)).elements[0].tags||{};
