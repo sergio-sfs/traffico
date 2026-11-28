@@ -82,13 +82,16 @@ body.inguida #map{flex:1;height:auto}
 .vp button{flex:1;text-align:left;white-space:normal;height:auto;line-height:18px;padding:7px;font-size:13px;background:#f4f4f4!important;color:#111!important;border:1px solid #ccc!important}
 #pan .vp button{margin:0;width:auto}
 .vp button.info{flex:0 0 40px;text-align:center;padding:0}#pan .vp button.info{width:40px}
-#segnato{display:flex;gap:6px;align-items:center;padding:4px 8px;font-size:13px}
-#segnato span{flex:1}#segnato button{flex:0 0 auto;padding:0 9px;height:30px;line-height:16px;font-size:13px}
+#segnato{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;align-items:center;padding:4px 8px;font-size:13px}
+#segnato span{flex:1 0 100%}#segnato button{flex:0 0 auto;padding:0 9px;height:30px;line-height:16px;font-size:13px}
 body.inguida #segnato{display:none}
 .park{background:#7b1fa2;color:#fff;border:3px solid #fff;border-radius:9px;box-shadow:0 0 0 2px #7b1fa2,0 2px 6px #0008;font:bold 16px/32px -apple-system,sans-serif;text-align:center;white-space:nowrap}
 .park.bici{background:#00796b;box-shadow:0 0 0 2px #00796b,0 2px 6px #0008}
 #temi{display:flex;gap:6px;padding:5px 8px 0}
 #temi button{height:36px;line-height:18px;padding:0 2px;font-size:13px;white-space:nowrap}
+#temi button.stretto{flex:0 0 42px}
+#azioni button#altro{flex:0 0 40px}
+#guida details{border:1px solid #ccc;border-radius:8px;margin:8px 0;padding:8px 10px}#guida summary{font-weight:bold;padding:3px 0}#guida li{margin:5px 0}#guida ul{padding-left:18px}
 #temi button.on{background:#06f;border-color:#06f;color:#fff}
 body.inguida #temi{display:none}
 .leaflet-control-attribution{font-size:9px;line-height:12px}
@@ -113,6 +116,7 @@ body.inguida #temi{display:none}
 <button id="condividi">📤 Condividi</button>
 <button id="velox">📷 Velox</button>
 <button id="parcheggio">🅿️ Park</button>
+<button id="altro" aria-label="Guida e dati">☰</button>
 </div>
 <div id="filtri">
 <button data-f="" class="on">Tutti</button>
@@ -130,8 +134,9 @@ body.inguida #temi{display:none}
 <div id="lista"></div>
 <div id="avviso" hidden></div>
 <div id="pan" hidden></div>
+<template id="guida-testo"><div id="guida"><details open><summary>🚀 Primi passi</summary><ul><li>Tocca <b>🔑</b> e incolla la tua chiave TomTom: resta solo sul telefono.</li><li>Autorizza la posizione. Aggiungi l’app alla schermata Home da Safari: Condividi → Aggiungi alla schermata Home.</li><li>L’app si aggiorna da sola; la versione è scritta sotto la mappa.</li></ul></details><details><summary>🚗 Traffico</summary><ul><li><b>🔄</b> aggiorna e torna sulla tua posizione; il menu <b>km</b> sceglie il raggio.</li><li><b>Tutti, Code, Incidenti, Lavori, Chiusure</b> filtrano le segnalazioni, calcolate attorno alla tua posizione. Tocca una riga per vederla in mappa.</li><li>Colori delle strade: verde scorrevole, arancio rallentato, rosso coda.</li><li><b>Waze, Google, Mappe</b> aprono le altre app. <b>📷 Velox</b> mostra gli autovelox fissi (dati non completi).</li></ul></details><details><summary>🗺 Mappa</summary><ul><li><b>📍 Segui</b> tiene la mappa su di te; si spegne se la trascini.</li><li><b>💡 Schermo</b> tiene acceso il display. <b>🎨</b> cambia sfondo.</li><li><b>⛶</b> estende la mappa; <b>N / 🧭</b> nord in alto oppure mappa orientata verso dove vai.</li><li><b>📤 Condividi</b> invia posizione o mappa; la chiave non viene inviata.</li></ul></details><details><summary>🧭 Navigazione</summary><ul><li><b>🧭 Naviga</b>: scegli Auto, A piedi o Bici, scrivi la destinazione, tocca <b>🔍 Cerca</b> e poi il risultato.</li><li>Senza indirizzo (sentiero, cima, parco): tieni premuto sul punto della mappa.</li><li><b>🗣 Guida</b> avvia le indicazioni vocali; <b>🔊</b> toglie la voce, <b>Stop</b> termina. <b>📋</b> mostra tutte le indicazioni.</li><li>Cronologia e preferiti dei luoghi sono sotto la ricerca: ☆ aggiunge, ✏️ rinomina, 🗑 elimina.</li></ul></details><details><summary>🏔 Percorsi a piedi e in bici</summary><ul><li><b>🏔</b> mostra la mappa dei sentieri. Sotto la mappa: <b>🚶 Piedi, 🚲 Bici, 🚵 MTB</b> (blu = visibile).</li><li><b>📋 Elenco</b> elenca i percorsi inquadrati; puoi anche toccare una linea colorata.</li><li>Tocca il nome per disegnare il percorso: <b>🔍 Intero</b> adatta la mappa per vederlo tutto (non avvia la navigazione); <b>✕</b> lo toglie.</li><li><b>☆</b> salva tra i preferiti; <b>⭐</b> li elenca divisi per tipo. Il tracciato dei preferiti, se non troppo grande, resta sul telefono e si apre subito.</li><li><b>ℹ️</b> apre la scheda con i siti che descrivono il percorso. Non tutti i percorsi hanno un sito dedicato.</li></ul></details><details><summary>🅿️ Parcheggio</summary><ul><li><b>🅿️ Park</b> salva dove hai lasciato auto (viola) o bici (verde), con una nota.</li><li>Da lì puoi farti guidare, vederlo in mappa, condividerlo o cancellarlo.</li></ul></details><details><summary>💾 Esporta e importa</summary><ul><li>Nel menu <b>☰</b>: <b>📤 Esporta</b> crea un file JSON con preferiti, cronologia, percorsi preferiti, parcheggi e impostazioni.</li><li>La chiave TomTom è inclusa solo con <b>🔐 Esporta con la chiave</b>: non inviare quel file ad altri.</li><li><b>📥 Importa</b> aggiunge preferiti e cronologia (massimo 30 voci di cronologia) e sostituisce impostazioni e parcheggi presenti nel file.</li><li>Fai un’esportazione ogni tanto: se cancelli i dati di Safari o l’app, ciò che è salvato si perde.</li></ul></details><details><summary>❓ Se qualcosa non va</summary><ul><li>Dati non disponibili: i servizi gratuiti a volte sono lenti o occupati; riprova dopo un minuto.</li><li>Limite gratuito raggiunto: TomTom ha una quota; riprende alla scadenza del periodo.</li><li>Posizione assente: controlla il permesso in Impostazioni → Privacy → Localizzazione.</li></ul></details></div></template>
 <script>
-const VERSIONE='1.15.0';
+const VERSIONE='1.16.0';
 const $=id=>document.getElementById(id);
 // aperta dall'icona in Home: iOS sfoca la fascia in alto
 if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.body.classList.add('app');
@@ -559,16 +564,50 @@ async function cercaPercorsi(sud,ovest,nord,est){
   }
   return (await overpass(`[out:json][timeout:20];rel[type~"^(route|superroute)$"][route~"^(hiking|foot|bicycle|mtb)$"](${[sud,ovest,nord,est].map(v=>v.toFixed(6)).join(',')});out tags;`)).filter(x=>x.type==='relation');
 }
+// preferiti dei percorsi segnati
+const SITI={cycling:'🚲 In bici',mtb:'🚵 Mountain bike',hiking:'🚶 A piedi'};
+let percorsiPref=[];
+const valePercorso=v=>v&&Number.isInteger(v.id)&&v.id>0&&Object.hasOwn(SITI,v.sito)&&typeof v.nome==='string';
+try{percorsiPref=(JSON.parse(mem.get('percorsi'))||[]).filter(valePercorso)}catch(e){}
+const ePreferito=id=>percorsiPref.some(v=>v.id===id);
+function cambiaPreferito(id,sito,nome){
+  const c=ePreferito(id);
+  percorsiPref=c?percorsiPref.filter(v=>v.id!==id):[...percorsiPref,{id,sito,nome}];
+  mem.set('percorsi',JSON.stringify(percorsiPref));
+  if(!c&&tracciati.has(id))conserva(id,tracciati.get(id));
+  if(c){delete conservati[id];mem.set('tracciati',JSON.stringify(conservati))}
+  avvisa(c?'Tolto dai preferiti':'★ Aggiunto ai preferiti');
+}
+function stella(id,sito,nome,testo,dopo){
+  const b=document.createElement('button');b.type='button';
+  const scrivi=()=>{b.textContent=testo(ePreferito(id));b.setAttribute('aria-label',ePreferito(id)?'Togli dai preferiti':'Aggiungi ai preferiti')};
+  b.onclick=ev=>{ev.stopPropagation();cambiaPreferito(id,sito,nome);scrivi();dopo?.()};
+  scrivi();return b;
+}
+function rigaPercorso(dove,id,sito,nome,dopo){
+  const riga=document.createElement('div');riga.className='vp';
+  const mostra=document.createElement('button');mostra.type='button';mostra.textContent=nome;
+  mostra.onclick=()=>mostraSegnato(id,sito,nome);
+  const p=stella(id,sito,nome,c=>c?'★':'☆',dopo);p.className='info';
+  const a=document.createElement('button');a.type='button';a.className='info';a.textContent='ℹ️';a.setAttribute('aria-label','Dettagli');
+  a.onclick=ev=>{ev.stopPropagation();schedaPercorso(id,sito,nome)};
+  riga.append(mostra,p,a);dove.append(riga);
+}
 function vociPercorsi(dove,trovati){
   trovati.forEach(x=>{
     const t=x.tags||{},sito=t.route==='bicycle'?'cycling':t.route==='mtb'?'mtb':'hiking';
     const icona={cycling:'🚲',mtb:'🚵',hiking:'🚶'}[sito],nome=`${t.ref?t.ref+' · ':''}${t.name||[t.from,t.to].filter(Boolean).join(' - ')||'senza nome'}`;
-    const riga=document.createElement('div');riga.className='vp';
-    const mostra=document.createElement('button');mostra.type='button';mostra.textContent=`${icona} ${nome}`;
-    mostra.onclick=()=>mostraSegnato(x.id,sito,`${icona} ${nome}`);
-    const a=document.createElement('button');a.type='button';a.className='info';a.textContent='ℹ️';a.setAttribute('aria-label','Dettagli');
-    a.onclick=ev=>{ev.stopPropagation();schedaPercorso(x.id,sito,`${icona} ${nome}`)};
-    riga.append(mostra,a);dove.append(riga);
+    rigaPercorso(dove,x.id,sito,`${icona} ${nome}`);
+  });
+}
+function elencoPercorsiPreferiti(){
+  pannello('Percorsi preferiti');
+  if(!percorsiPref.length){const p=document.createElement('p');p.textContent='Nessun percorso preferito: tocca ☆ accanto a un percorso.';$('pan').append(p);return}
+  Object.entries(SITI).forEach(([sito,titolo])=>{
+    const g=percorsiPref.filter(v=>v.sito===sito).sort((x,y)=>x.nome.localeCompare(y.nome,'it',{numeric:true}));
+    if(!g.length)return;
+    const h=document.createElement('h4');h.textContent=`${titolo} (${g.length})`;$('pan').append(h);
+    g.forEach(v=>rigaPercorso($('pan'),v.id,v.sito,v.nome,elencoPercorsiPreferiti));
   });
 }
 // percorso segnato disegnato per intero sulla nostra mappa
@@ -582,7 +621,31 @@ function linee(o,out){
   }else if(o&&typeof o==='object')['features','geometry','geometries','coordinates'].forEach(k=>o[k]&&linee(o[k],out));
   return out;
 }
+// tracciati gia' scaricati: in memoria; quelli preferiti anche salvati sul telefono
+const tracciati=new Map();
+let conservati={};
+try{conservati=JSON.parse(mem.get('tracciati'))||{}}catch(e){}
+function conserva(id,l){
+  const corto=l.map(seg=>{
+    let u=seg[0];
+    return seg.filter((q,i)=>{if(i&&i<seg.length-1&&map.distance(u,q)<30)return false;u=q;return true}).map(q=>[+q[0].toFixed(5),+q[1].toFixed(5)]);
+  });
+  const peso=JSON.stringify(corto).length;
+  if(peso>200000||JSON.stringify(conservati).length+peso>1500000)return;
+  conservati[id]=corto;mem.set('tracciati',JSON.stringify(conservati));
+}
 async function geometria(id,sito){
+  const gia=tracciati.get(id)||conservati[id];
+  if(gia)return gia;
+  const l=await scaricaTracciato(id,sito);
+  tracciati.set(id,l);if(ePreferito(id))conserva(id,l);
+  return l;
+}
+async function scaricaTracciato(id,sito){
+  try{
+    const l=linee(await scarica(`https://${sito}.waymarkedtrails.org/api/v1/list/segments?bbox=-20037508,-20037508,20037508,20037508&relations=${id}`,15000),[]);
+    if(l.length)return l;
+  }catch(e){}
   try{
     const l=linee(await scarica(`https://${sito}.waymarkedtrails.org/api/v1/details/relation/${id}/geometry/geojson`,20000),[]);
     if(l.length)return l;
@@ -602,7 +665,7 @@ async function mostraSegnato(id,sito,nome){
   $('pan').hidden=true;map.closePopup();evidenziato.clearLayers();
   const chiudi=document.createElement('button');chiudi.textContent='✕';
   chiudi.onclick=()=>{sceltoSegnato++;evidenziato.clearLayers();box.hidden=true;map.invalidateSize()};
-  testo.textContent=`Carico ${nome}…`;box.replaceChildren(testo,chiudi);box.hidden=false;map.invalidateSize();
+  testo.textContent=`Carico ${nome}… (i percorsi molto lunghi richiedono più tempo)`;box.replaceChildren(testo,chiudi);box.hidden=false;map.invalidateSize();
   try{
     const l=await geometria(id,sito);
     if(n!==sceltoSegnato)return;
@@ -614,7 +677,8 @@ async function mostraSegnato(id,sito,nome){
     const tutto=document.createElement('button');tutto.textContent='🔍 Intero';
     const inquadra=()=>{segui(false);map.fitBounds(linea.getBounds(),{padding:[20,20]})};
     tutto.onclick=inquadra;box.insertBefore(tutto,chiudi);
-    const info=document.createElement('button');info.textContent='ℹ️ Info';info.onclick=()=>schedaPercorso(id,sito,nome);box.insertBefore(info,chiudi);map.invalidateSize();inquadra();
+    const info=document.createElement('button');info.textContent='ℹ️ Info';info.onclick=()=>schedaPercorso(id,sito,nome);box.insertBefore(info,chiudi);
+    box.insertBefore(stella(id,sito,nome,c=>c?'★':'☆'),chiudi);map.invalidateSize();inquadra();
   }catch(e){if(n===sceltoSegnato)testo.textContent=`Tracciato non disponibile (${e.message}). Riprova.`}
 }
 async function percorsiInZona(){
@@ -659,6 +723,7 @@ function sigle(){
     segna(tasto(i,n,b=>{temi=temi.includes(k)?temi.filter(x=>x!==k):[...temi,k];mem.set('temi',temi.join(','));segna(b);percorsiSegnati()}));
   });
   tasto('📋 Elenco','Elenco percorsi in questa zona',()=>percorsiInZona());
+  tasto('⭐','Percorsi preferiti',()=>elencoPercorsiPreferiti()).className='stretto';
 })();
 // descrizione di un percorso: dati e siti, in italiano quando ci sono
 async function schedaPercorso(id,sito,nome){
@@ -666,6 +731,7 @@ async function schedaPercorso(id,sito,nome){
   const dove=document.createElement('div'),attesa=document.createElement('p');attesa.textContent='Cerco il sito del percorso…';
   const link=(box,t,u)=>{const a=document.createElement('a');a.className='b sito';a.href=u;a.target='_blank';a.rel='noopener';a.textContent=t;box.append(a)};
   voce('🗺 Vedi sulla nostra mappa',()=>mostraSegnato(id,sito,nome));
+  $('pan').append(stella(id,sito,nome,c=>c?'★ Togli dai preferiti':'☆ Aggiungi ai preferiti'));
   $('pan').append(dove,attesa);
   link($('pan'),'📍 Scheda sul percorso (Waymarked Trails)',`https://${sito}.waymarkedtrails.org/#route?id=${id}`);
   link($('pan'),'🔎 Cerca descrizioni in italiano (Google)','https://www.google.com/search?hl=it&lr=lang_it&q='+encodeURIComponent(`${sito==='hiking'?'sentiero':'percorso ciclabile'} ${nome.replace(/^\S+ /,'').replace(/ · /,' ')}`));
@@ -769,6 +835,7 @@ $('naviga').onclick=()=>{
   const salvati=document.createElement('div');
   p.append(f,aiuto,ris,salvati);elencoLuoghi(salvati);
   voce('📋 Percorsi in questa zona',percorsiInZona);
+  voce('⭐ Percorsi preferiti',elencoPercorsiPreferiti);
   voce('🔤 Significato delle sigle',sigle);
   voce('🌍 Siti utili per bici e a piedi',sitiUtili);
   f.onsubmit=async e=>{
@@ -998,6 +1065,71 @@ $('velox').classList.toggle('on',mem.get('velox')==='1');vedi=mem.get('velox')==
 $('sfondo').value=mem.get('sfondo')||'chiaro';
 document.body.dataset.sf=$('sfondo').value;
 $('sfondo').onchange=()=>{document.body.dataset.sf=$('sfondo').value;mem.set('sfondo',$('sfondo').value)};
+// guida
+function guidaApp(){
+  pannello('Guida · v'+VERSIONE);
+  $('pan').append($('guida-testo').content.cloneNode(true));
+  $('pan').scrollTop=0;
+}
+// esporta e importa luoghi, percorsi, parcheggi e impostazioni
+const IMPOSTAZIONI={raggio:/^(5|10|20|40)$/,sfondo:/^(chiaro|scuro|blu|verde|tramonto)$/,modo:/^(car|pedestrian|bicycle)$/,temi:/^((hiking|cycling|mtb)(,|$))*$/,segui:/^1?$/,acceso:/^1?$/,muto:/^1?$/,velox:/^1?$/};
+const punto=a=>Array.isArray(a)&&a.length===2&&a.every(Number.isFinite)&&Math.abs(a[0])<=90&&Math.abs(a[1])<=180;
+const valeLuogo=v=>v&&punto(v.a)&&typeof v.n==='string';
+const valeSosta=v=>v&&punto(v.a)&&Number.isFinite(v.t);
+function pacchetto(conChiave){
+  const dati={preferiti,storia,percorsi:percorsiPref,park,impostazioni:{}};
+  Object.keys(IMPOSTAZIONI).forEach(k=>{const v=mem.get(k);if(v!==null)dati.impostazioni[k]=v});
+  if(conChiave&&key)dati.chiave=key;
+  return {app:'traffico',formato:1,versione:VERSIONE,data:new Date().toISOString(),dati};
+}
+async function esporta(conChiave){
+  const nome=`traffico-${new Date().toLocaleDateString('sv-SE')}${conChiave?'-con-chiave':''}.json`;
+  const file=new File([JSON.stringify(pacchetto(conChiave),null,1)],nome,{type:'application/json'});
+  $('pan').hidden=true;
+  try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file]});return}}
+  catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=nome;document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000);avvisa('File salvato: '+nome);
+}
+// le voci importate si aggiungono a quelle presenti; impostazioni e parcheggi vengono sostituiti
+function importa(testo){
+  const f=JSON.parse(testo),d=f?.dati;
+  if(f?.app!=='traffico'||!d||typeof d!=='object')throw new Error('non è un file dell’app Traffico');
+  const lista=(v,ok)=>Array.isArray(v)?v.filter(ok):[];
+  const unisci=(vecchi,nuovi,pari)=>[...vecchi,...nuovi.filter((x,i)=>!vecchi.some(y=>pari(x,y))&&nuovi.findIndex(y=>pari(x,y))===i)];
+  preferiti=unisci(preferiti,lista(d.preferiti,valeLuogo).map(v=>({a:v.a,n:v.n})),uguale);
+  storia=unisci(storia,lista(d.storia,valeLuogo).map(v=>({a:v.a,n:v.n})),uguale).slice(0,30);
+  percorsiPref=unisci(percorsiPref,lista(d.percorsi,valePercorso).map(v=>({id:v.id,sito:v.sito,nome:v.nome})),(x,y)=>x.id===y.id);
+  salvaLuoghi();mem.set('percorsi',JSON.stringify(percorsiPref));
+  ['auto','bici'].forEach(k=>{const v=d.park?.[k];if(valeSosta(v))park[k]={a:v.a,t:v.t,nota:String(v.nota||''),acc:+v.acc||0}});
+  salvaPark();
+  Object.entries(IMPOSTAZIONI).forEach(([k,re])=>{const v=d.impostazioni?.[k];if(typeof v==='string'&&re.test(v))mem.set(k,v)});
+  if(typeof d.chiave==='string'&&/^[A-Za-z0-9_-]{10,80}$/.test(d.chiave))mem.set('ttkey',d.chiave);
+}
+function scegliFile(){
+  const i=document.createElement('input');i.type='file';i.accept='.json,application/json';
+  i.onchange=async()=>{
+    const f=i.files[0];if(!f)return;
+    try{
+      if(f.size>5e6)throw new Error('file troppo grande');
+      const t=await f.text();
+      if(!confirm('Importare? Preferiti e cronologia si aggiungono; impostazioni e parcheggi presenti nel file sostituiscono i tuoi.'))return;
+      importa(t);alert('Importazione completata. L’app si riavvia.');location.reload();
+    }catch(e){avvisa('Importazione non riuscita: '+(e instanceof SyntaxError?'file non valido':e.message))}
+  };
+  i.hidden=true;$('pan').append(i);i.click();
+}
+$('altro').onclick=()=>{
+  pannello('Guida e dati');
+  voce('📖 Guida',guidaApp);
+  voce('⭐ Percorsi preferiti',elencoPercorsiPreferiti);
+  voce('🌍 Siti utili per bici e a piedi',sitiUtili);
+  voce('🔤 Significato delle sigle',sigle);
+  const h=document.createElement('h4');h.textContent='💾 I tuoi dati (file JSON)';$('pan').append(h);
+  voce('📤 Esporta (senza chiave TomTom)',()=>esporta(false));
+  voce('🔐 Esporta con la chiave (non condividerlo)',()=>esporta(true));
+  voce('📥 Importa da file',scegliFile);
+};
 // versione e aggiornamento automatico
 $('ver').textContent='v'+VERSIONE;
 async function controllaVersione(){
