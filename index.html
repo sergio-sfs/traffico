@@ -78,6 +78,13 @@ body.inguida #map{flex:1;height:auto}
 #pan small{display:block;color:#555}
 #pan a.sito{display:block;border-radius:8px;margin:8px 0;padding:10px;height:auto;white-space:normal;text-align:left}
 .leaflet-popup-content a{display:block}
+.vp{display:flex;gap:6px;align-items:stretch;margin:6px 0;min-width:200px}
+.vp button{flex:1;text-align:left;white-space:normal;height:auto;line-height:18px;padding:7px;font-size:13px;background:#f4f4f4!important;color:#111!important;border:1px solid #ccc!important}
+#pan .vp button{margin:0;width:auto}
+.vp a.b{flex:0 0 40px;display:flex!important;align-items:center;justify-content:center;background:#f4f4f4;color:#111;border-radius:8px;border:1px solid #ccc;margin:0!important;padding:0!important}
+#segnato{display:flex;gap:6px;align-items:center;padding:4px 8px;font-size:13px}
+#segnato span{flex:1}#segnato button{flex:0 0 74px;height:30px;line-height:16px;font-size:13px}
+body.inguida #segnato{display:none}
 </style>
 </head>
 <body>
@@ -110,12 +117,13 @@ body.inguida #map{flex:1;height:auto}
 <div id="guidabox" hidden><span id="freccia"></span><div><b id="quanto"></b><div id="cosa"></div><div id="dove"></div></div><button id="muto" aria-label="Voce">🔊</button><button id="stop">Stop</button></div>
 <div id="map"></div>
 <div id="stato"><span id="msg">Cerco la tua posizione…</span><span id="ver"></span></div>
+<div id="segnato" hidden></div>
 <div id="rotta" hidden></div>
 <div id="lista"></div>
 <div id="avviso" hidden></div>
 <div id="pan" hidden></div>
 <script>
-const VERSIONE='1.11.2';
+const VERSIONE='1.12.0';
 const $=id=>document.getElementById(id);
 // aperta dall'icona in Home: iOS sfoca la fascia in alto
 if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.body.classList.add('app');
@@ -539,10 +547,58 @@ async function cercaPercorsi(sud,ovest,nord,est){
 function vociPercorsi(dove,trovati){
   trovati.forEach(x=>{
     const t=x.tags||{},sito=t.route==='bicycle'?'cycling':t.route==='mtb'?'mtb':'hiking';
-    const a=document.createElement('a');a.href=`https://${sito}.waymarkedtrails.org/#route?id=${x.id}`;a.target='_blank';a.rel='noopener';
-    if(dove.id==='pan')a.className='b sito';
-    a.textContent=`${{cycling:'🚲',mtb:'🚵',hiking:'🚶'}[sito]} ${t.ref?t.ref+' · ':''}${t.name||[t.from,t.to].filter(Boolean).join(' - ')||'senza nome'}`;dove.append(a);
+    const icona={cycling:'🚲',mtb:'🚵',hiking:'🚶'}[sito],nome=`${t.ref?t.ref+' · ':''}${t.name||[t.from,t.to].filter(Boolean).join(' - ')||'senza nome'}`;
+    const riga=document.createElement('div');riga.className='vp';
+    const mostra=document.createElement('button');mostra.type='button';mostra.textContent=`${icona} ${nome}`;
+    mostra.onclick=()=>mostraSegnato(x.id,sito,`${icona} ${nome}`);
+    const a=document.createElement('a');a.className='b';a.href=`https://${sito}.waymarkedtrails.org/#route?id=${x.id}`;a.target='_blank';a.rel='noopener';a.textContent='ℹ️';a.setAttribute('aria-label','Dettagli');
+    riga.append(mostra,a);dove.append(riga);
   });
+}
+// percorso segnato disegnato per intero sulla nostra mappa
+const evidenziato=L.layerGroup().addTo(map);
+let sceltoSegnato=0;
+function linee(o,out){
+  if(Array.isArray(o)){
+    if(o.length>1&&Array.isArray(o[0])&&typeof o[0][0]==='number')out.push(o.map(c=>Math.abs(c[0])>180||Math.abs(c[1])>90
+      ?[Math.atan(Math.exp(c[1]/20037508.34*Math.PI))*360/Math.PI-90,c[0]/20037508.34*180]:[c[1],c[0]]));
+    else o.forEach(v=>linee(v,out));
+  }else if(o&&typeof o==='object')['features','geometry','geometries','coordinates'].forEach(k=>o[k]&&linee(o[k],out));
+  return out;
+}
+async function geometria(id,sito){
+  try{
+    const l=linee(await scarica(`https://${sito}.waymarkedtrails.org/api/v1/details/relation/${id}/geometry/geojson`,20000),[]);
+    if(l.length)return l;
+  }catch(e){}
+  try{
+    const E=(await scarica(`https://api.openstreetmap.org/api/0.6/relation/${id}/full.json`,15000)).elements;
+    const nodi=new Map(E.filter(x=>x.type==='node').map(x=>[x.id,[x.lat,x.lon]]));
+    const l=E.filter(x=>x.type==='way').map(w=>w.nodes.map(n=>nodi.get(n)).filter(Boolean));
+    if(l.length&&!E.some(x=>x.type==='relation'&&x.id===id&&x.members.some(m=>m.type==='relation')))return l;
+  }catch(e){}
+  const l=(await overpass(`[out:json][timeout:25];rel(${id})->.a;(.a;.a>>;)->.b;way.b;out geom;`)).filter(w=>w.geometry).map(w=>w.geometry.map(q=>[q.lat,q.lon]));
+  if(!l.length)throw new Error('tracciato non trovato');
+  return l;
+}
+async function mostraSegnato(id,sito,nome){
+  const n=++sceltoSegnato,box=$('segnato'),testo=document.createElement('span');
+  $('pan').hidden=true;map.closePopup();evidenziato.clearLayers();
+  const chiudi=document.createElement('button');chiudi.textContent='✕';
+  chiudi.onclick=()=>{sceltoSegnato++;evidenziato.clearLayers();box.hidden=true;map.invalidateSize()};
+  testo.textContent=`Carico ${nome}…`;box.replaceChildren(testo,chiudi);box.hidden=false;map.invalidateSize();
+  try{
+    const l=await geometria(id,sito);
+    if(n!==sceltoSegnato)return;
+    segui(false);mappaSentieri(true);
+    L.polyline(l,{color:'#fff',weight:9,opacity:.9,interactive:false}).addTo(evidenziato);
+    const linea=L.polyline(l,{color:'#e6007e',weight:5,interactive:false}).addTo(evidenziato);
+    const km=l.reduce((t,seg)=>t+seg.reduce((u,q,i)=>i?u+map.distance(seg[i-1],q):u,0),0)/1000;
+    testo.textContent=`${nome} · circa ${km<10?km.toFixed(1):Math.round(km)} km`;
+    const tutto=document.createElement('button');tutto.textContent='🔍 Intero';
+    const inquadra=()=>{segui(false);map.fitBounds(linea.getBounds(),{padding:[20,20]})};
+    tutto.onclick=inquadra;box.insertBefore(tutto,chiudi);map.invalidateSize();inquadra();
+  }catch(e){if(n===sceltoSegnato)testo.textContent=`Tracciato non disponibile (${e.message}). Riprova.`}
 }
 async function percorsiInZona(){
   if(map.getZoom()<12){avvisa('Ingrandisci la mappa e riprova');$('pan').hidden=true;return}
@@ -552,7 +608,7 @@ async function percorsiInZona(){
   try{
     const E=await cercaPercorsi(b.getSouth(),b.getWest(),b.getNorth(),b.getEast());
     if(!stato.isConnected)return;
-    stato.textContent=E.length?`Percorsi trovati: ${E.length}. Toccane uno per i dettagli.`:'Nessun percorso segnato in questa zona.';
+    stato.textContent=E.length?`Percorsi trovati: ${E.length}. Tocca il nome per vederlo sulla mappa, ℹ️ per i dettagli.`:'Nessun percorso segnato in questa zona.';
     vociPercorsi($('pan'),E.sort((x,y)=>String(x.tags?.ref||'~').localeCompare(String(y.tags?.ref||'~'),'it',{numeric:true})).slice(0,80));
   }catch(e){if(stato.isConnected)stato.textContent='Ricerca non riuscita ('+e.message+'). Riprova tra un minuto.'}
 }
