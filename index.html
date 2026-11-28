@@ -115,7 +115,7 @@ body.inguida #map{flex:1;height:auto}
 <div id="avviso" hidden></div>
 <div id="pan" hidden></div>
 <script>
-const VERSIONE='1.11.0';
+const VERSIONE='1.11.1';
 const $=id=>document.getElementById(id);
 // aperta dall'icona in Home: iOS sfoca la fascia in alto
 if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.body.classList.add('app');
@@ -472,6 +472,32 @@ async function overpass(q){
   }
   throw errore;
 }
+async function scarica(url,ms){
+  const stop=new AbortController(),t=setTimeout(()=>stop.abort(),ms);
+  try{
+    const res=await fetch(url,{signal:stop.signal});
+    if(!res.ok)throw new Error('errore '+res.status);
+    return await res.json();
+  }catch(e){throw e.name==='AbortError'?new Error('tempo scaduto'):e}
+  finally{clearTimeout(t)}
+}
+// percorsi segnati in un riquadro: Waymarked Trails (stessa fonte delle linee), poi OpenStreetMap, poi Overpass
+async function cercaPercorsi(sud,ovest,nord,est){
+  const mx=lo=>lo*20037508.34/180,my=la=>Math.log(Math.tan((90+la)*Math.PI/360))/Math.PI*20037508.34;
+  const box=[mx(ovest),my(sud),mx(est),my(nord)].map(v=>v.toFixed(1)).join(',');
+  const temi={hiking:'hiking',cycling:'bicycle',mtb:'mtb'};
+  const risposte=await Promise.allSettled(Object.keys(temi).map(async t=>
+    (await scarica(`https://${t}.waymarkedtrails.org/api/v1/list/by_area?bbox=${box}&limit=40`,10000)).results.map(x=>({id:x.id,tags:{route:temi[t],ref:x.ref,name:x.name}}))));
+  const trovati=risposte.flatMap(x=>x.status==='fulfilled'?x.value:[]);
+  if(trovati.length||risposte.every(x=>x.status==='fulfilled'))return trovati;
+  if((est-ovest)*(nord-sud)<.001){
+    try{
+      const d=await scarica(`https://api.openstreetmap.org/api/0.6/map.json?bbox=${[ovest,sud,est,nord].map(v=>v.toFixed(6)).join(',')}`,12000);
+      return d.elements.filter(x=>x.type==='relation'&&/^(hiking|foot|bicycle|mtb)$/.test(x.tags?.route));
+    }catch(e){}
+  }
+  return (await overpass(`[out:json][timeout:20];rel[type~"^(route|superroute)$"][route~"^(hiking|foot|bicycle|mtb)$"](${[sud,ovest,nord,est].map(v=>v.toFixed(6)).join(',')});out tags;`)).filter(x=>x.type==='relation');
+}
 function vociPercorsi(dove,trovati){
   trovati.forEach(x=>{
     const t=x.tags||{},sito=t.route==='bicycle'?'cycling':t.route==='mtb'?'mtb':'hiking';
@@ -482,11 +508,11 @@ function vociPercorsi(dove,trovati){
 }
 async function percorsiInZona(){
   if(map.getZoom()<12){avvisa('Ingrandisci la mappa e riprova');$('pan').hidden=true;return}
-  const b=map.getBounds(),box=[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].map(v=>v.toFixed(5)).join(',');
+  const b=map.getBounds();
   pannello('Percorsi nella zona visibile');
   const stato=document.createElement('p');stato.textContent='Cerco… può servire qualche secondo.';$('pan').append(stato);
   try{
-    const E=await overpass(`[out:json][timeout:20];rel[type~"^(route|superroute)$"][route~"^(hiking|foot|bicycle|mtb)$"](${box});out tags;`);
+    const E=await cercaPercorsi(b.getSouth(),b.getWest(),b.getNorth(),b.getEast());
     if(!stato.isConnected)return;
     stato.textContent=E.length?`Percorsi trovati: ${E.length}. Toccane uno per i dettagli.`:'Nessun percorso segnato in questa zona.';
     vociPercorsi($('pan'),E.sort((x,y)=>String(x.tags?.ref||'~').localeCompare(String(y.tags?.ref||'~'),'it',{numeric:true})).slice(0,80));
@@ -515,9 +541,9 @@ map.on('click',async e=>{
   const box=document.createElement('div');box.textContent='Cerco il percorso…';
   const fumetto=L.popup({maxHeight:200,minWidth:180}).setLatLng(e.latlng).setContent(box).openOn(map);
   try{
-    const E=await overpass(`[out:json][timeout:20];way(around:${raggio},${e.latlng.lat.toFixed(6)},${e.latlng.lng.toFixed(6)})[highway]->.w;rel(bw.w)[route~"^(hiking|foot|bicycle|mtb)$"]->.r;(.r;rel(br.r)[route~"^(hiking|foot|bicycle|mtb)$"];);out tags;`);
+    const la=e.latlng.lat,lo=e.latlng.lng,dLa=raggio/111320,dLo=dLa/Math.cos(la*Math.PI/180);
+    const trovati=await cercaPercorsi(la-dLa,lo-dLo,la+dLa,lo+dLo);
     if(!fumetto.isOpen())return;
-    const trovati=E.filter(x=>x.type==='relation');
     box.textContent=trovati.length?'':'Nessun percorso segnato in questo punto: tocca sopra la linea colorata.';
     vociPercorsi(box,trovati.slice(0,8));
   }catch(x){box.textContent='Ricerca non riuscita ('+x.message+'). Riprova tra un minuto.'}
