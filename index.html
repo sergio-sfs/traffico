@@ -74,7 +74,7 @@ body.inguida #map{flex:1;height:auto}
 #pan .voceluogo button:first-child{flex:1;width:auto;padding:8px;text-align:left;font-size:14px}
 #pan h4{margin:14px 0 2px}
 #pan a.b{display:block;border-radius:8px;margin:14px 0;padding:11px;height:auto}
-#dove{opacity:.85;font-size:13px!important}
+#dove{white-space:pre-line;opacity:.9;font-size:13px!important}
 #pan small{display:block;color:#555}
 #pan a.sito{display:block;border-radius:8px;margin:8px 0;padding:10px;height:auto;white-space:normal;text-align:left}
 .leaflet-popup-content a{display:block}
@@ -115,7 +115,7 @@ body.inguida #map{flex:1;height:auto}
 <div id="avviso" hidden></div>
 <div id="pan" hidden></div>
 <script>
-const VERSIONE='1.11.1';
+const VERSIONE='1.11.2';
 const $=id=>document.getElementById(id);
 // aperta dall'icona in Home: iOS sfoca la fascia in alto
 if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.body.classList.add('app');
@@ -389,6 +389,15 @@ async function sentiero(a,m){
       const ist=(P.voicehints||[]).filter(h=>SVOLTE[h[1]]&&h[1]!==12).map(h=>({routeOffsetInMeters:cum[h[0]]||0,maneuver:SVOLTE[h[1]][1],message:SVOLTE[h[1]][0]+(h[1]>=13&&h[2]?' '+Math.abs(h[2]):'')}));
       ist.unshift({routeOffsetInMeters:0,maneuver:'DEPART',message:'Parti'});
       ist.push({routeOffsetInMeters:metriTot,maneuver:'ARRIVE',message:'Arrivo a destinazione'});
+      // tipo di via e fondo: gia' presenti nella risposta del percorso
+      const righe=P.messages||[],iD=righe[0]?.indexOf('Distance'),iT=righe[0]?.indexOf('WayTags'),tratti=[];
+      let fatti=0;
+      righe.slice(1).forEach(v=>{fatti+=+v[iD]||0;tratti.push({fino:fatti,tag:Object.fromEntries(String(v[iT]||'').split(' ').map(c=>c.split('=')))})});
+      ist.forEach(x=>{
+        const t=(tratti.find(v=>v.fino>x.routeOffsetInMeters+15)||tratti[tratti.length-1])?.tag;
+        if(t)Object.assign(x,{tipo:TIPOVIA[t.highway],fondo:FONDO[t.surface],scala:SCALA[t.sac_scale]});
+        componi(x);
+      });
       const sec=m==='bicycle'?(+P['total-time']||metriTot/4.2):metriTot/1000/4.5*3600+salita/600*3600;
       return {a,modo:m,punti,cum,ist,i:0,m:{lengthInMeters:metriTot,travelTimeInSeconds:sec,salita}};
     }catch(e){}
@@ -400,6 +409,11 @@ async function calcola(a,m){
   const res=await fetch(`https://api.tomtom.com/routing/1/calculateRoute/${pos[0]},${pos[1]}:${a[0]},${a[1]}/json?key=${encodeURIComponent(key)}&traffic=true&travelMode=${m}&instructionsType=text&language=it-IT`);
   if(!res.ok)throw new Error(res.status);
   const R=(await res.json()).routes[0],punti=R.legs.flatMap(l=>l.points.map(q=>[q.latitude,q.longitude]));
+  (R.guidance?.instructions||[]).forEach(x=>{
+    const num=(x.roadNumbers||[]).join(', ');
+    x.via=[x.street,num].filter(Boolean).join(' · ');
+    x.tipo=tipoDaSigla(num);componi(x);
+  });
   return {a,modo:m,riserva:m!=='car',m:R.summary,punti,cum:distanze(punti),ist:R.guidance?.instructions||[],i:0};
 }
 // via, tipo di strada o sentiero e fondo per ogni indicazione (dati OpenStreetMap, una sola richiesta)
@@ -420,15 +434,35 @@ function scarto(p,w){
   }
   return m;
 }
+const tipoDaSigla=n=>/^SS/.test(n)?'strada statale':/^SP/.test(n)?'strada provinciale':/^SR/.test(n)?'strada regionale':/^A\d/.test(n)?'autostrada':undefined;
+function componi(x){
+  x.dove=[x.via,x.tipo,x.fondo,x.scala&&'difficoltà '+x.scala,x.cai&&'segnavia '+x.cai].filter(Boolean).join(' · ');
+}
+function aggiornaElenco(){document.querySelectorAll('#pan small[data-i]').forEach(e=>e.textContent=giro?.ist[+e.dataset.i]?.dove||'')}
+// nome della via piu' vicina (TomTom), solo se davvero sul percorso
+async function nomiVie(g,scelte){
+  for(const {x,p} of scelte.filter(v=>!v.x.via).slice(0,40)){
+    if(giro!==g||!key)return;
+    try{
+      const d=await scarica(`https://api.tomtom.com/search/2/reverseGeocode/${p[0].toFixed(6)},${p[1].toFixed(6)}.json?key=${encodeURIComponent(key)}&radius=30&language=it-IT`,8000);
+      const v=d.addresses?.[0],a=v?.address,q=String(v?.position||'').split(',').map(Number);
+      if(a&&!x.via&&(q.length!==2||map.distance(p,q)<30)){
+        const num=(a.routeNumbers||[]).join(', ');
+        x.via=[a.streetName||a.street,num].filter(Boolean).join(' · ');x.tipo=x.tipo||tipoDaSigla(num);
+        componi(x);aggiornaElenco();
+      }
+    }catch(e){}
+    await new Promise(f=>setTimeout(f,250));
+  }
+}
 async function arricchisci(g){
   const fine=g.cum[g.cum.length-1];
   const scelte=g.ist.filter(x=>x.routeOffsetInMeters<fine-5).slice(0,80).map(x=>({x,p:puntoA(g,Math.min(fine,x.routeOffsetInMeters+20))}));
   if(!scelte.length)return;
+  const perNomi=g.modo==='car'?Promise.resolve():nomiVie(g,scelte);
   const q=`[out:json][timeout:25];(${scelte.map(v=>`way(around:12,${v.p[0].toFixed(6)},${v.p[1].toFixed(6)})[highway];`).join('')})->.w;.w out tags geom;rel(bw.w)[route~"^(hiking|foot)$"];out body;`;
   try{
-    const res=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:q})});
-    if(!res.ok)throw new Error(res.status);
-    const E=(await res.json()).elements||[],vie=E.filter(e=>e.type==='way'&&e.geometry),segnavia=E.filter(e=>e.type==='relation');
+    const E=await overpass(q),vie=E.filter(e=>e.type==='way'&&e.geometry),segnavia=E.filter(e=>e.type==='relation');
     scelte.forEach(({x,p})=>{
       let w=null,d=15;
       vie.forEach(v=>{const n=scarto(p,v.geometry);if(n<d){d=n;w=v}});
@@ -437,10 +471,14 @@ async function arricchisci(g){
       const tipo=/^SS/.test(rif)?'strada statale':/^SP/.test(rif)?'strada provinciale':TIPOVIA[t.highway]||'strada';
       const nome=[t.name,rif].filter(Boolean).join(' · ');
       const cai=[...new Set(segnavia.filter(r=>r.members?.some(m=>m.type==='way'&&m.ref===w.id)).map(r=>r.tags?.ref).filter(Boolean))];
-      x.via=nome;
-      x.dove=[nome||'senza nome',tipo,FONDO[t.surface],SCALA[t.sac_scale]&&'difficoltà '+SCALA[t.sac_scale],cai.length&&'segnavia '+cai.join(', ')].filter(Boolean).join(' · ');
+      Object.assign(x,{via:nome||x.via,tipo,fondo:FONDO[t.surface]||x.fondo,scala:SCALA[t.sac_scale]||x.scala,cai:cai.join(', ')});
+      componi(x);
     });
-  }catch(e){if(giro===g)avvisa('Nomi di vie e sentieri non disponibili ora')}
+    aggiornaElenco();
+  }catch(e){
+    await perNomi;
+    if(giro===g&&scelte.every(v=>!v.x.via))avvisa('Nomi delle vie non disponibili per questo percorso');
+  }
 }
 // siti gratuiti, aperti sulla zona che si sta guardando
 function sitiUtili(){
@@ -660,7 +698,7 @@ async function percorso(a,nome,alParcheggio){
     const ist=giro.ist;
     passi.hidden=!ist.length;
     passi.onclick=()=>{pannello('Indicazioni');ist.forEach(x=>{const d=document.createElement('p');d.textContent=`${(x.routeOffsetInMeters/1000).toFixed(1)} km · ${x.message}`;
-      if(x.dove){const i=document.createElement('small');i.textContent=x.dove;d.append(i)}$('pan').append(d)})};
+      const i=document.createElement('small');i.dataset.i=ist.indexOf(x);i.textContent=x.dove||'';d.append(i);$('pan').append(d)})};
   }catch(e){t.textContent='Percorso non calcolato ('+e.message+'). Puoi avviare la navigazione:'}
 }
 // guida dentro l'app
@@ -712,8 +750,9 @@ async function avanza(c){
   fuori=0;giro.i=m.i;
   const n=giro.ist.findIndex(x=>x.routeOffsetInMeters>m.fatti+10&&x.maneuver!=='DEPART');
   const x=giro.ist[n]||giro.ist[giro.ist.length-1],d=Math.max(0,x.routeOffsetInMeters-m.fatti);
-  $('freccia').textContent=freccia(x.maneuver||'');$('quanto').textContent=metri(d);$('cosa').textContent=x.message;$('dove').textContent=x.dove||'';
-  const detto=x.message+(x.via&&!x.message.includes(x.via.split(' · ')[0])?', '+x.via.replace(' · ',', '):x.dove&&!x.via?', '+x.dove.split(' · ')[1]:'');
+  $('freccia').textContent=freccia(x.maneuver||'');$('quanto').textContent=metri(d);$('cosa').textContent=x.message;const prima=[...giro.ist].reverse().find(v=>v!==x&&v.routeOffsetInMeters<=m.fatti+10);
+  $('dove').textContent=[prima?.dove&&'Ora: '+prima.dove,x.dove&&'Poi: '+x.dove].filter(Boolean).join('\n');
+  const detto=x.message+(x.via&&!x.message.includes(x.via.split(' · ')[0])?', '+x.via.replace(' · ',', '):!x.via&&x.tipo?', '+x.tipo:'');
   if(d<ultimo_){if(!detti.has('v'+n)){detti.add('v'+n);detti.add('l'+n);parla(detto)}}
   else if(d<primo&&!detti.has('l'+n)){detti.add('l'+n);parla(`Tra ${metri(d)}, ${detto}`)}
 }
