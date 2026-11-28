@@ -76,6 +76,8 @@ body.inguida #map{flex:1;height:auto}
 #pan a.b{display:block;border-radius:8px;margin:14px 0;padding:11px;height:auto}
 #dove{opacity:.85;font-size:13px!important}
 #pan small{display:block;color:#555}
+#pan a.sito{display:block;border-radius:8px;margin:8px 0;padding:10px;height:auto;white-space:normal;text-align:left}
+.leaflet-popup-content a{display:block}
 </style>
 </head>
 <body>
@@ -113,7 +115,7 @@ body.inguida #map{flex:1;height:auto}
 <div id="avviso" hidden></div>
 <div id="pan" hidden></div>
 <script>
-const VERSIONE='1.9.0';
+const VERSIONE='1.10.0';
 const $=id=>document.getElementById(id);
 // aperta dall'icona in Home: iOS sfoca la fascia in alto
 if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.body.classList.add('app');
@@ -295,7 +297,7 @@ controllo('topright','⛶','Estendi mappa',b=>{
 controllo('topright','N','Orientamento mappa',cambiaOrientamento);
 controllo('topright','🏔','Mappa sentieri',()=>{
   mappaSentieri(!topo);
-  if(typeof avvisa==='function')avvisa(topo?'Mappa sentieri con percorsi segnati':'Mappa traffico');
+  if(typeof avvisa==='function')avvisa(topo?'Percorsi segnati: toccane uno per sigla e nome':'Mappa traffico');
 });
 const legenda=L.control({position:'bottomleft'});
 legenda.onAdd=()=>{const d=L.DomUtil.create('div');d.id='legenda';d.innerHTML='<i style="background:#2e9e3f"></i>scorrevole<i style="background:#f5a623"></i>rallentato<i style="background:#d9261c"></i>coda';return d};
@@ -440,6 +442,44 @@ async function arricchisci(g){
     });
   }catch(e){if(giro===g)avvisa('Nomi di vie e sentieri non disponibili ora')}
 }
+// siti gratuiti, aperti sulla zona che si sta guardando
+function sitiUtili(){
+  pannello('Siti utili per bici e a piedi');
+  const c=map.getCenter(),la=c.lat.toFixed(5),lo=c.lng.toFixed(5),z=Math.min(16,Math.max(11,map.getZoom()));
+  [['🚶 Waymarked Trails: sentieri segnati',`https://hiking.waymarkedtrails.org/#?map=${z}!${la}!${lo}`],
+   ['🚲 Waymarked Trails: ciclabili (EV5, locali)',`https://cycling.waymarkedtrails.org/#?map=${z}!${la}!${lo}`],
+   ['🚵 Waymarked Trails: mountain bike',`https://mtb.waymarkedtrails.org/#?map=${z}!${la}!${lo}`],
+   ['🏔 OpenTopoMap: rilievi e sentieri',`https://opentopomap.org/#map=${z}/${la}/${lo}`],
+   ['🗺 CyclOSM: mappa per ciclisti',`https://www.cyclosm.org/#map=${z}/${la}/${lo}/cyclosm`],
+   ['📈 BRouter: percorsi con profilo altimetrico',`https://brouter.de/brouter-web/#map=${z}/${la}/${lo}/standard`],
+   ['🇪🇺 EuroVelo 5, sito ufficiale','https://en.eurovelo.com/ev5'],
+   ['🥾 Geoportale Lombardia (catasto sentieri)','https://www.geoportale.regione.lombardia.it/']
+  ].forEach(([n,u])=>{const a=document.createElement('a');a.className='b sito';a.href=u;a.target='_blank';a.rel='noopener';a.textContent=n;$('pan').append(a)});
+}
+// tocco su un percorso segnato: sigla e nome
+let eraAperto=false,richiestaPercorso=0;
+map.on('preclick',()=>eraAperto=popupAperto());
+map.on('click',async e=>{
+  if(!topo||nav!==null||eraAperto)return;
+  const n=++richiestaPercorso,raggio=Math.round(Math.max(15,Math.min(150,map.distance(map.containerPointToLatLng([0,0]),map.containerPointToLatLng([18,0])))));
+  const q=`[out:json][timeout:20];way(around:${raggio},${e.latlng.lat.toFixed(6)},${e.latlng.lng.toFixed(6)})[highway]->.w;rel(bw.w)[route~"^(hiking|foot|bicycle|mtb)$"]->.r;(.r;rel(br.r)[route~"^(hiking|foot|bicycle|mtb)$"];);out tags;`;
+  avvisa('Cerco il percorso…');
+  try{
+    const res=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:q})});
+    if(!res.ok)throw new Error(res.status);
+    const trovati=((await res.json()).elements||[]).filter(x=>x.type==='relation');
+    if(n!==richiestaPercorso||!topo||nav!==null)return;
+    $('avviso').hidden=true;
+    if(!trovati.length){avvisa('Nessun percorso segnato in questo punto');return}
+    const box=document.createElement('div');
+    trovati.slice(0,8).forEach(x=>{
+      const t=x.tags||{},sito=t.route==='bicycle'?'cycling':t.route==='mtb'?'mtb':'hiking';
+      const a=document.createElement('a');a.href=`https://${sito}.waymarkedtrails.org/#route?id=${x.id}`;a.target='_blank';a.rel='noopener';
+      a.textContent=`${{cycling:'🚲',mtb:'🚵',hiking:'🚶'}[sito]} ${t.ref?t.ref+' · ':''}${t.name||'senza nome'}`;box.append(a);
+    });
+    L.popup({maxHeight:200}).setLatLng(e.latlng).setContent(box).openOn(map);
+  }catch(x){avvisa('Informazioni sul percorso non disponibili, riprova')}
+});
 function sceltaModo(dove){
   const riga=document.createElement('div');riga.className='modi';
   Object.entries(MODI).forEach(([k,n])=>{
@@ -493,9 +533,9 @@ $('naviga').onclick=()=>{
   i.type='search';i.enterKeyHint='search';i.placeholder='Indirizzo o luogo';
   const cerca=document.createElement('button');cerca.type='submit';cerca.textContent='🔍 Cerca';
   f.append(i,cerca);
-  const salvati=document.createElement('div'),rel=document.createElement('a');
-  rel.className='b';rel.href='https://www.geoportale.regione.lombardia.it/';rel.target='_blank';rel.rel='noopener';rel.textContent='🥾 Catasto sentieri: Geoportale Lombardia';
-  p.append(f,aiuto,ris,salvati,rel);elencoLuoghi(salvati);
+  const salvati=document.createElement('div');
+  p.append(f,aiuto,ris,salvati);elencoLuoghi(salvati);
+  voce('🌍 Siti utili per bici e a piedi',sitiUtili);
   f.onsubmit=async e=>{
     e.preventDefault();if(!i.value.trim())return;
     i.blur();
