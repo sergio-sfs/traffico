@@ -74,6 +74,8 @@ body.inguida #map{flex:1;height:auto}
 #pan .voceluogo button:first-child{flex:1;width:auto;padding:8px;text-align:left;font-size:14px}
 #pan h4{margin:14px 0 2px}
 #pan a.b{display:block;border-radius:8px;margin:14px 0;padding:11px;height:auto}
+#dove{opacity:.85;font-size:13px!important}
+#pan small{display:block;color:#555}
 </style>
 </head>
 <body>
@@ -103,7 +105,7 @@ body.inguida #map{flex:1;height:auto}
 <button data-f="9">Lavori</button>
 <button data-f="7,8">Chiusure</button>
 </div>
-<div id="guidabox" hidden><span id="freccia"></span><div><b id="quanto"></b><div id="cosa"></div></div><button id="muto" aria-label="Voce">🔊</button><button id="stop">Stop</button></div>
+<div id="guidabox" hidden><span id="freccia"></span><div><b id="quanto"></b><div id="cosa"></div><div id="dove"></div></div><button id="muto" aria-label="Voce">🔊</button><button id="stop">Stop</button></div>
 <div id="map"></div>
 <div id="stato"><span id="msg">Cerco la tua posizione…</span><span id="ver"></span></div>
 <div id="rotta" hidden></div>
@@ -111,7 +113,7 @@ body.inguida #map{flex:1;height:auto}
 <div id="avviso" hidden></div>
 <div id="pan" hidden></div>
 <script>
-const VERSIONE='1.8.0';
+const VERSIONE='1.9.0';
 const $=id=>document.getElementById(id);
 // aperta dall'icona in Home: iOS sfoca la fascia in alto
 if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.body.classList.add('app');
@@ -383,6 +385,7 @@ async function sentiero(a,m){
       const f=(await res.json()).features[0],P=f.properties,punti=f.geometry.coordinates.map(c=>[c[1],c[0]]),cum=distanze(punti);
       const metriTot=cum[cum.length-1],salita=Math.max(0,+P['filtered ascend']||0);
       const ist=(P.voicehints||[]).filter(h=>SVOLTE[h[1]]&&h[1]!==12).map(h=>({routeOffsetInMeters:cum[h[0]]||0,maneuver:SVOLTE[h[1]][1],message:SVOLTE[h[1]][0]+(h[1]>=13&&h[2]?' '+Math.abs(h[2]):'')}));
+      ist.unshift({routeOffsetInMeters:0,maneuver:'DEPART',message:'Parti'});
       ist.push({routeOffsetInMeters:metriTot,maneuver:'ARRIVE',message:'Arrivo a destinazione'});
       const sec=m==='bicycle'?(+P['total-time']||metriTot/4.2):metriTot/1000/4.5*3600+salita/600*3600;
       return {a,modo:m,punti,cum,ist,i:0,m:{lengthInMeters:metriTot,travelTimeInSeconds:sec,salita}};
@@ -396,6 +399,46 @@ async function calcola(a,m){
   if(!res.ok)throw new Error(res.status);
   const R=(await res.json()).routes[0],punti=R.legs.flatMap(l=>l.points.map(q=>[q.latitude,q.longitude]));
   return {a,modo:m,riserva:m!=='car',m:R.summary,punti,cum:distanze(punti),ist:R.guidance?.instructions||[],i:0};
+}
+// via, tipo di strada o sentiero e fondo per ogni indicazione (dati OpenStreetMap, una sola richiesta)
+const TIPOVIA={motorway:'autostrada',motorway_link:'raccordo autostradale',trunk:'superstrada',trunk_link:'raccordo',primary:'strada principale',primary_link:'raccordo',secondary:'strada secondaria',secondary_link:'raccordo',tertiary:'strada locale',tertiary_link:'raccordo',unclassified:'strada minore',residential:'strada residenziale',living_street:'zona residenziale',service:'strada di servizio',pedestrian:'zona pedonale',footway:'percorso pedonale',cycleway:'pista ciclabile',path:'sentiero',track:'strada sterrata o carrareccia',steps:'scalinata',bridleway:'mulattiera'};
+const FONDO={asphalt:'asfalto',paved:'pavimentato',concrete:'cemento',unpaved:'non asfaltato',compacted:'sterrato compatto',gravel:'ghiaia',fine_gravel:'ghiaino',pebblestone:'ciottoli',ground:'terra',dirt:'terra',earth:'terra',mud:'fango',grass:'erba',sand:'sabbia',rock:'roccia',paving_stones:'lastricato',sett:'pavé',cobblestone:'acciottolato',wood:'legno'};
+const SCALA={hiking:'T1',mountain_hiking:'T2',demanding_mountain_hiking:'T3',alpine_hiking:'T4',demanding_alpine_hiking:'T5',difficult_alpine_hiking:'T6'};
+function puntoA(g,m){
+  let i=1;while(i<g.cum.length-1&&g.cum[i]<m)i++;
+  const A=g.punti[i-1],B=g.punti[i],t=Math.max(0,Math.min(1,(m-g.cum[i-1])/(g.cum[i]-g.cum[i-1]||1)));
+  return [A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t];
+}
+function scarto(p,w){
+  const k=Math.cos(p[0]*Math.PI/180)*111320,xy=q=>[(q.lon-p[1])*k,(q.lat-p[0])*111320];
+  let m=Infinity;
+  for(let i=1;i<w.length;i++){
+    const A=xy(w[i-1]),B=xy(w[i]),dx=B[0]-A[0],dy=B[1]-A[1],t=Math.max(0,Math.min(1,-(A[0]*dx+A[1]*dy)/(dx*dx+dy*dy||1)));
+    m=Math.min(m,Math.hypot(A[0]+t*dx,A[1]+t*dy));
+  }
+  return m;
+}
+async function arricchisci(g){
+  const fine=g.cum[g.cum.length-1];
+  const scelte=g.ist.filter(x=>x.routeOffsetInMeters<fine-5).slice(0,80).map(x=>({x,p:puntoA(g,Math.min(fine,x.routeOffsetInMeters+20))}));
+  if(!scelte.length)return;
+  const q=`[out:json][timeout:25];(${scelte.map(v=>`way(around:12,${v.p[0].toFixed(6)},${v.p[1].toFixed(6)})[highway];`).join('')})->.w;.w out tags geom;rel(bw.w)[route~"^(hiking|foot)$"];out body;`;
+  try{
+    const res=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:q})});
+    if(!res.ok)throw new Error(res.status);
+    const E=(await res.json()).elements||[],vie=E.filter(e=>e.type==='way'&&e.geometry),segnavia=E.filter(e=>e.type==='relation');
+    scelte.forEach(({x,p})=>{
+      let w=null,d=15;
+      vie.forEach(v=>{const n=scarto(p,v.geometry);if(n<d){d=n;w=v}});
+      if(!w)return;
+      const t=w.tags||{},rif=String(t.ref||'');
+      const tipo=/^SS/.test(rif)?'strada statale':/^SP/.test(rif)?'strada provinciale':TIPOVIA[t.highway]||'strada';
+      const nome=[t.name,rif].filter(Boolean).join(' · ');
+      const cai=[...new Set(segnavia.filter(r=>r.members?.some(m=>m.type==='way'&&m.ref===w.id)).map(r=>r.tags?.ref).filter(Boolean))];
+      x.via=nome;
+      x.dove=[nome||'senza nome',tipo,FONDO[t.surface],SCALA[t.sac_scale]&&'difficoltà '+SCALA[t.sac_scale],cai.length&&'segnavia '+cai.join(', ')].filter(Boolean).join(' · ');
+    });
+  }catch(e){if(giro===g)avvisa('Nomi di vie e sentieri non disponibili ora')}
 }
 function sceltaModo(dove){
   const riga=document.createElement('div');riga.className='modi';
@@ -496,6 +539,7 @@ async function percorso(a,nome,alParcheggio){
     mappaSentieri(mz!=='car'&&!alParcheggio);percorsiSegnati();
     const linea=giro.linea=L.polyline(giro.punti,{color:'#06f',weight:5,opacity:.85}).addTo(rotta);
     parti.hidden=!giro.ist.length;
+    arricchisci(giro);
     map.fitBounds(linea.getBounds(),{padding:[30,30]});
     const arrivo=new Date(Date.now()+m.travelTimeInSeconds*1000).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
     const min=Math.round(m.travelTimeInSeconds/60),durata=min<60?min+' min':Math.floor(min/60)+' h '+(min%60)+' min';
@@ -504,7 +548,8 @@ async function percorso(a,nome,alParcheggio){
     if(giro.riserva)avvisa('Percorsi sentieri non disponibili ora: uso quello base, senza sentieri');
     const ist=giro.ist;
     passi.hidden=!ist.length;
-    passi.onclick=()=>{pannello('Indicazioni');ist.forEach(x=>{const d=document.createElement('p');d.textContent=`${(x.routeOffsetInMeters/1000).toFixed(1)} km · ${x.message}`;$('pan').append(d)})};
+    passi.onclick=()=>{pannello('Indicazioni');ist.forEach(x=>{const d=document.createElement('p');d.textContent=`${(x.routeOffsetInMeters/1000).toFixed(1)} km · ${x.message}`;
+      if(x.dove){const i=document.createElement('small');i.textContent=x.dove;d.append(i)}$('pan').append(d)})};
   }catch(e){t.textContent='Percorso non calcolato ('+e.message+'). Puoi avviare la navigazione:'}
 }
 // guida dentro l'app
@@ -547,7 +592,7 @@ async function avanza(c){
       try{
         const nuovo=await calcola(vecchio.a,vecchio.modo);
         if(nav===null||giro!==vecchio)return;
-        rotta.removeLayer(vecchio.linea);giro=nuovo;
+        rotta.removeLayer(vecchio.linea);giro=nuovo;arricchisci(giro);
         giro.linea=L.polyline(giro.punti,{color:'#06f',weight:5,opacity:.85}).addTo(rotta);detti.clear();fuori=0;
       }catch(e){$('cosa').textContent='Ricalcolo non riuscito, riprovo'}
     }
@@ -556,9 +601,10 @@ async function avanza(c){
   fuori=0;giro.i=m.i;
   const n=giro.ist.findIndex(x=>x.routeOffsetInMeters>m.fatti+10&&x.maneuver!=='DEPART');
   const x=giro.ist[n]||giro.ist[giro.ist.length-1],d=Math.max(0,x.routeOffsetInMeters-m.fatti);
-  $('freccia').textContent=freccia(x.maneuver||'');$('quanto').textContent=metri(d);$('cosa').textContent=x.message;
-  if(d<ultimo_){if(!detti.has('v'+n)){detti.add('v'+n);detti.add('l'+n);parla(x.message)}}
-  else if(d<primo&&!detti.has('l'+n)){detti.add('l'+n);parla(`Tra ${metri(d)}, ${x.message}`)}
+  $('freccia').textContent=freccia(x.maneuver||'');$('quanto').textContent=metri(d);$('cosa').textContent=x.message;$('dove').textContent=x.dove||'';
+  const detto=x.message+(x.via&&!x.message.includes(x.via.split(' · ')[0])?', '+x.via.replace(' · ',', '):x.dove&&!x.via?', '+x.dove.split(' · ')[1]:'');
+  if(d<ultimo_){if(!detti.has('v'+n)){detti.add('v'+n);detti.add('l'+n);parla(detto)}}
+  else if(d<primo&&!detti.has('l'+n)){detti.add('l'+n);parla(`Tra ${metri(d)}, ${detto}`)}
 }
 async function avviaGuida(){
   if(!giro||!navigator.geolocation||nav!==null)return;
@@ -570,7 +616,7 @@ async function avviaGuida(){
   if(ok)window.addEventListener('deviceorientation',bussola);
   fuori=0;detti.clear();giro.i=0;map.closePopup();
   document.body.classList.add('inguida');$('guidabox').hidden=false;
-  $('freccia').textContent='⬆️';$('quanto').textContent='';$('cosa').textContent='Attendo il GPS…';
+  $('freccia').textContent='⬆️';$('quanto').textContent='';$('cosa').textContent='Attendo il GPS…';$('dove').textContent='';
   acceso0=vuoleAcceso;vuoleAcceso=true;schermo();
   marcia=true;angolo=null;document.querySelector('[aria-label="Orientamento mappa"]').textContent='🧭';
   map.invalidateSize();map.setView(pos,17);segui(true);
