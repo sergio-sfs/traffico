@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Traffico">
+<title>Traffico</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-rotate@0.2.8/dist/leaflet-rotate.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,sans-serif;display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);background:#fff;color:#111}
+#bar,#filtri{display:flex;gap:6px;padding:4px 8px}
+button,select,a.b{flex:1;min-width:0;height:34px;line-height:20px;white-space:nowrap;font-size:14px;padding:6px 2px;border:1px solid #ccc;border-radius:8px;background:#f4f4f4;color:#111;text-align:center;text-decoration:none}
+#map{height:64%;flex:none}
+#filtri button{height:30px;line-height:16px;font-size:13px}
+#filtri button.on{background:#06f;border-color:#06f;color:#fff}
+.ico{font-size:17px;line-height:26px;text-align:center;background:#fff;border:2px solid #c00;border-radius:50%}
+#stato{font-size:12px;color:#555;padding:4px 10px}
+#lista{flex:1;overflow:auto;padding:0 10px}
+.i{padding:8px 0;border-bottom:1px solid #eee;font-size:14px;cursor:pointer}
+.i small{color:#666;display:block}
+#bar,#filtri,#opz{display:flex;gap:6px;padding:3px 8px}
+#opz button,#opz select{height:30px;line-height:16px;font-size:13px}
+button.on,#filtri button.on,#opz button.on{background:#06f;border-color:#06f;color:#fff}
+#map{height:55%}
+#raggio{flex:0 0 78px}
+#bar button,#bar a.b{font-size:13px}
+body{background:var(--bg,#fff);color:var(--fg,#111)}
+button,select,a.b{background:var(--btn,#f4f4f4);color:var(--fg,#111);border-color:var(--bd,#ccc)}
+#stato{display:flex;justify-content:space-between;gap:8px;color:var(--sm,#555)}
+.i{border-color:var(--bd,#eee)}.i small{color:var(--sm,#666)}
+.leaflet-popup-content .i small{color:#666}
+body[data-sf=scuro]{--bg:#121212;--fg:#eee;--btn:#262626;--bd:#3a3a3a;--sm:#aaa}
+body[data-sf=blu]{--bg:linear-gradient(160deg,#0b1f3a,#1d4e89);--fg:#fff;--btn:#ffffff22;--bd:#ffffff44;--sm:#cfe0f5}
+body[data-sf=verde]{--bg:linear-gradient(160deg,#0f2e22,#2e7d52);--fg:#fff;--btn:#ffffff22;--bd:#ffffff44;--sm:#d3efe0}
+body[data-sf=tramonto]{--bg:linear-gradient(160deg,#3d1c52,#c2543c);--fg:#fff;--btn:#ffffff22;--bd:#ffffff44;--sm:#ffe0d6}
+option{color:#111}
+.base{filter:grayscale(1) opacity(.75)}
+.ctl.sel{background:#9cf!important}
+.ctl{width:42px;height:42px;padding:0;font-size:19px;background:#fff!important;color:#111!important;border:2px solid #0003!important;display:block}
+body.esteso #bar,body.esteso #filtri,body.esteso #opz,body.esteso #lista{display:none}
+body.esteso #map{flex:1;height:auto}
+#legenda{margin-bottom:28px;background:#ffffffdd;color:#111;font-size:11px;padding:3px 6px;border-radius:6px}
+#legenda i{display:inline-block;width:14px;height:5px;margin:0 3px 1px 7px;border-radius:2px}
+#legenda i:first-child{margin-left:0}
+#map{height:50%}
+#azioni{display:flex;gap:6px;padding:3px 8px}
+#azioni button{height:30px;line-height:16px;font-size:13px}
+#azioni button.on{background:#06f;border-color:#06f;color:#fff}
+body.esteso #azioni{display:none}
+#pan{position:fixed;inset:0;z-index:2000;background:#fff;color:#111;padding:calc(env(safe-area-inset-top) + 10px) 12px 12px;overflow:auto}
+#pan button,#pan input,#pan a.b,#rotta button,#rotta a.b{background:#f4f4f4;color:#111;border:1px solid #ccc}
+#pan button,#pan input{display:block;width:100%;height:auto;margin:8px 0;padding:11px;font-size:16px;border-radius:8px;white-space:normal;line-height:20px}
+#rotta{padding:4px 8px;font-size:13px}
+#rotta div{display:flex;gap:6px;margin-top:4px}
+#rotta a.b,#rotta button{height:30px;line-height:16px;font-size:13px}
+#avviso{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 56px);z-index:1500;background:#111d;color:#fff;padding:10px;border-radius:10px;font-size:15px;text-align:center;pointer-events:none}
+[hidden]{display:none!important}
+body.app{padding-top:calc(env(safe-area-inset-top) + 40px)}
+body.app #map{height:46%}
+body.app.esteso #map,body.app.inguida #map{height:auto}
+body.app #avviso{top:calc(env(safe-area-inset-top) + 96px)}
+#guidabox{background:#0a3d91;color:#fff;padding:8px 10px;display:flex;gap:10px;align-items:center}
+#guidabox span{font-size:30px}#guidabox div{flex:1;font-size:15px}#guidabox b{font-size:20px;display:block}
+#pan .modi{display:flex;gap:6px}#pan .modi button.on{background:#06f;color:#fff}
+#guidabox button{flex:0 0 52px;background:#fff;color:#111}
+body.inguida #bar,body.inguida #filtri,body.inguida #opz,body.inguida #azioni,body.inguida #lista,body.inguida #rotta{display:none}
+body.inguida #map{flex:1;height:auto}
+#pan .voceluogo{display:flex;gap:6px;align-items:stretch}
+#pan .voceluogo button{width:46px;flex:0 0 46px;margin:3px 0;padding:6px 0}
+#pan .voceluogo button:first-child{flex:1;width:auto;padding:8px;text-align:left;font-size:14px}
+#pan h4{margin:14px 0 2px}
+#pan a.b{display:block;border-radius:8px;margin:14px 0;padding:11px;height:auto}
+#dove{white-space:pre-line;opacity:.9;font-size:13px!important}
+#pan small{display:block;color:#555}
+#pan a.sito{display:block;border-radius:8px;margin:8px 0;padding:10px;height:auto;white-space:normal;text-align:left}
+.leaflet-popup-content a{display:block}
+.vp{display:flex;gap:6px;align-items:stretch;margin:6px 0;min-width:200px}
+.vp button{flex:1;text-align:left;white-space:normal;height:auto;line-height:18px;padding:7px;font-size:13px;background:#f4f4f4!important;color:#111!important;border:1px solid #ccc!important}
+#pan .vp button{margin:0;width:auto}
+.vp button.info{flex:0 0 40px;text-align:center;padding:0}#pan .vp button.info{width:40px}
+#segnato{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;align-items:center;padding:4px 8px;font-size:13px}
+#segnato span{flex:1 0 100%}#segnato button{flex:0 0 auto;padding:0 9px;height:30px;line-height:16px;font-size:13px}
+body.inguida #segnato{display:none}
+.park{background:#7b1fa2;color:#fff;border:3px solid #fff;border-radius:9px;box-shadow:0 0 0 2px #7b1fa2,0 2px 6px #0008;font:bold 16px/32px -apple-system,sans-serif;text-align:center;white-space:nowrap}
+.park.bici{background:#00796b;box-shadow:0 0 0 2px #00796b,0 2px 6px #0008}
+#temi{display:flex;gap:6px;padding:5px 8px 0}
+#temi button{height:36px;line-height:18px;padding:0 2px;font-size:13px;white-space:nowrap}
+#temi button.stretto{flex:0 0 42px}
+#azioni button#altro{flex:0 0 40px}
+#guida details{border:1px solid #ccc;border-radius:8px;margin:8px 0;padding:8px 10px}#guida summary{font-weight:bold;padding:3px 0}#guida li{margin:5px 0}#guida ul{padding-left:18px}
+#temi button.on{background:#06f;border-color:#06f;color:#fff}
+body.inguida #temi{display:none}
+.leaflet-control-attribution{font-size:9px;line-height:12px}
+</style>
+</head>
+<body>
+<div id="bar">
+<button id="agg" aria-label="Aggiorna">🔄</button>
+<select id="raggio"><option value="5">5 km</option><option value="10" selected>10 km</option><option value="20">20 km</option><option value="40">40 km</option></select>
+<a class="b" id="waze" target="_blank" rel="noopener">Waze</a>
+<a class="b" id="gmaps" target="_blank" rel="noopener">Google</a>
+<a class="b" id="amaps" target="_blank" rel="noopener">Mappe</a>
+<button id="chiave" style="flex:0 0 42px">🔑</button>
+</div>
+<div id="opz">
+<button id="segui">📍 Segui</button>
+<button id="acceso">💡 Schermo</button>
+<select id="sfondo" aria-label="Sfondo"><option value="chiaro">🎨 Chiaro</option><option value="scuro">🎨 Scuro</option><option value="blu">🎨 Blu</option><option value="verde">🎨 Verde</option><option value="tramonto">🎨 Tramonto</option></select>
+</div>
+<div id="azioni">
+<button id="naviga">🧭 Naviga</button>
+<button id="condividi">📤 Condividi</button>
+<button id="velox">📷 Velox</button>
+<button id="parcheggio">🅿️ Park</button>
+<button id="altro" aria-label="Guida e dati">☰</button>
+</div>
+<div id="filtri">
+<button data-f="" class="on">Tutti</button>
+<button data-f="6">Code</button>
+<button data-f="1,14">Incidenti</button>
+<button data-f="9">Lavori</button>
+<button data-f="7,8">Chiusure</button>
+</div>
+<div id="guidabox" hidden><span id="freccia"></span><div><b id="quanto"></b><div id="cosa"></div><div id="dove"></div></div><button id="muto" aria-label="Voce">🔊</button><button id="stop">Stop</button></div>
+<div id="map"></div>
+<div id="temi" hidden></div>
+<div id="stato"><span id="msg">Cerco la tua posizione…</span><span id="ver"></span></div>
+<div id="segnato" hidden></div>
+<div id="rotta" hidden></div>
+<div id="lista"></div>
+<div id="avviso" hidden></div>
+<div id="pan" hidden></div>
+<template id="guida-testo"><div id="guida"><details open><summary>🚀 Primi passi</summary><ul><li>Tocca <b>🔑</b> e incolla la tua chiave TomTom: resta solo sul telefono.</li><li>Autorizza la posizione. Aggiungi l’app alla schermata Home da Safari: Condividi → Aggiungi alla schermata Home.</li><li>L’app si aggiorna da sola; la versione è scritta sotto la mappa.</li></ul></details><details><summary>🚗 Traffico</summary><ul><li><b>🔄</b> aggiorna e torna sulla tua posizione; il menu <b>km</b> sceglie il raggio.</li><li><b>Tutti, Code, Incidenti, Lavori, Chiusure</b> filtrano le segnalazioni, calcolate attorno alla tua posizione. Tocca una riga per vederla in mappa.</li><li>Colori delle strade: verde scorrevole, arancio rallentato, rosso coda.</li><li><b>Waze, Google, Mappe</b> aprono le altre app. <b>📷 Velox</b> mostra gli autovelox fissi (dati non completi).</li></ul></details><details><summary>🗺 Mappa</summary><ul><li><b>📍 Segui</b> tiene la mappa su di te; si spegne se la trascini.</li><li><b>💡 Schermo</b> tiene acceso il display. <b>🎨</b> cambia sfondo.</li><li><b>⛶</b> estende la mappa; <b>N / 🧭</b> nord in alto oppure mappa orientata verso dove vai.</li><li><b>📤 Condividi</b> invia posizione o mappa; la chiave non viene inviata.</li></ul></details><details><summary>🧭 Navigazione</summary><ul><li><b>🧭 Naviga</b>: scegli Auto, A piedi o Bici, scrivi la destinazione, tocca <b>🔍 Cerca</b> e poi il risultato.</li><li>Senza indirizzo (sentiero, cima, parco): tieni premuto sul punto della mappa.</li><li>Sotto il percorso calcolato, <b>▶ Mappe, Google, Waze</b> avviano la navigazione in quell’app, che ricalcola la strada a modo suo. Waze guida solo in auto; in bici controlla in Mappe che sia scelta la bicicletta.</li><li><b>🗣 Guida</b> avvia le indicazioni vocali; <b>🔊</b> toglie la voce, <b>Stop</b> termina. <b>📋</b> mostra tutte le indicazioni.</li><li>Cronologia e preferiti dei luoghi sono sotto la ricerca: ☆ aggiunge, ✏️ rinomina, 🗑 elimina.</li></ul></details><details><summary>🏔 Percorsi a piedi e in bici</summary><ul><li><b>🏔</b> mostra la mappa dei sentieri. Sotto la mappa: <b>🚶 Piedi, 🚲 Bici, 🚵 MTB</b> (blu = visibile).</li><li><b>📋 Elenco</b>: <b>📍 Attorno a me</b> elenca i percorsi vicini (entro i km scelti, massimo 10), anche quelli lunghi come EV5, con la distanza da te, dal più vicino; funziona a qualsiasi zoom. <b>🗺 Zona inquadrata</b> elenca quelli sulla mappa. Puoi anche toccare una linea colorata.</li><li>Tocca il nome per disegnare il percorso: <b>🔍 Intero</b> adatta la mappa per vederlo tutto (non avvia la navigazione); <b>↩ Torna</b> ripristina la vista di prima; <b>✕</b> lo toglie.</li><li><b>☆</b> salva tra i preferiti; <b>⭐</b> li elenca divisi per tipo. Il tracciato dei preferiti, se non troppo grande, resta sul telefono e si apre subito.</li><li>In fondo a <b>Elenco</b> e scheda, <b>Fonti consultate</b>: ✅ ha risposto con dati, ➖ nessun risultato, ❌ non risponde. I <b>collegamenti da aprire</b> e i <b>Siti utili</b> sono solo collegamenti: l’app non cerca al loro interno.</li><li><b>ℹ️</b> apre la scheda con i siti che descrivono il percorso. Non tutti i percorsi hanno un sito dedicato.</li></ul></details><details><summary>🅿️ Parcheggio</summary><ul><li><b>🅿️ Park</b> salva dove hai lasciato auto (viola) o bici (verde), con una nota.</li><li>Da lì puoi farti guidare, vederlo in mappa, condividerlo o cancellarlo.</li></ul></details><details><summary>💾 Esporta e importa</summary><ul><li>Nel menu <b>☰</b>: <b>📤 Esporta</b> crea un file JSON con preferiti, cronologia, percorsi preferiti, parcheggi e impostazioni.</li><li>La chiave TomTom è inclusa solo con <b>🔐 Esporta con la chiave</b>: non inviare quel file ad altri.</li><li><b>📥 Importa</b> aggiunge preferiti e cronologia (massimo 30 voci di cronologia) e sostituisce impostazioni e parcheggi presenti nel file.</li><li>Fai un’esportazione ogni tanto: se cancelli i dati di Safari o l’app, ciò che è salvato si perde.</li></ul></details><details><summary>❓ Se qualcosa non va</summary><ul><li>Dati non disponibili: i servizi gratuiti a volte sono lenti o occupati; riprova dopo un minuto.</li><li>Limite gratuito raggiunto: TomTom ha una quota; riprende alla scadenza del periodo.</li><li>Posizione assente: controlla il permesso in Impostazioni → Privacy → Localizzazione.</li></ul></details></div></template>
+<script>
+const VERSIONE='1.19.0';
+const $=id=>document.getElementById(id);
+// aperta dall'icona in Home: iOS sfoca la fascia in alto
+if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.body.classList.add('app');
+const mem={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let eventi=[],filtro='',intestazione='';
+let key=mem.get('ttkey')||'',pos=null,io,ultimo=0,strati=[],richiesta=0;
+$('raggio').value=mem.get('raggio')||'10';
+const map=L.map('map',{rotate:true,touchRotate:true,rotateControl:false,bearing:0}).setView([45.73,9.01],12);
+const stradale=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,className:'base',attribution:'© OpenStreetMap · Traffico © TomTom'}).addTo(map);
+const punti=L.layerGroup().addTo(map);
+let topo=false;
+const sentieri=L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:19,maxNativeZoom:17,attribution:'© OpenStreetMap, SRTM · © OpenTopoMap (CC-BY-SA)'});
+const segnati=Object.fromEntries(['hiking','cycling','mtb'].map(t=>[t,L.tileLayer(`https://tile.waymarkedtrails.org/${t}/{z}/{x}/{y}.png`,{maxZoom:19,maxNativeZoom:18,zIndex:3,attribution:'Percorsi © waymarkedtrails.org (CC-BY-SA)'})]));
+let temi=(mem.get('temi')??'hiking,cycling,mtb').split(',').filter(Boolean);
+function percorsiSegnati(){
+  const visti=topo?temi:[];
+  $('temi').hidden=!topo;
+  Object.entries(segnati).forEach(([t,l])=>{if(visti.includes(t))l.addTo(map);else map.removeLayer(l)});
+  map.invalidateSize();
+}
+function mappaSentieri(on){
+  if(on===topo)return;
+  topo=on;
+  map.removeLayer(on?stradale:sentieri);(on?sentieri:stradale).addTo(map).bringToBack();
+  const l=document.getElementById('legenda');if(l)l.hidden=on;
+  document.querySelector('[aria-label="Mappa sentieri"]')?.classList.toggle('sel',on);
+  strato();percorsiSegnati();
+}
+function strato(){
+  strati.forEach(s=>map.removeLayer(s));strati=[];
+  if(!key||topo)return;
+  strati=['flow/relative0','incidents/s3'].map(t=>L.tileLayer(`https://api.tomtom.com/traffic/map/4/tile/${t}/{z}/{x}/{y}.png?key=${encodeURIComponent(key)}&t=${Date.now()}`,Object.assign({maxZoom:19},t.startsWith('flow')?{tileSize:512,zoomOffset:-1}:{})).addTo(map));
+}
+function chiedi(){
+  const k=prompt('Incolla la API key TomTom',key);
+  if(k===null)return;
+  key=k.trim();mem.set('ttkey',key);if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();strato();carica();
+}
+const TIPI={1:'💥 Incidente',2:'🌫️ Nebbia',3:'⚠️ Pericolo',4:'🌧️ Pioggia',5:'🧊 Ghiaccio',6:'🚗 Coda',7:'↔️ Corsia chiusa',8:'⛔ Strada chiusa',9:'🚧 Lavori',10:'💨 Vento',11:'🌊 Allagamento',14:'🛠️ Veicolo in panne'};
+function dist(a,b){return map.distance(a,b)/1000}
+async function carica(){
+  if(!pos)return;
+  if(!key){$('msg').textContent='Tocca 🔑 e inserisci la chiave TomTom.';return}
+  const n=++richiesta,r=+$('raggio').value,dLat=r/111,dLon=r/(111*Math.cos(pos[0]*Math.PI/180));
+  const q=new URLSearchParams({key,bbox:[pos[1]-dLon,pos[0]-dLat,pos[1]+dLon,pos[0]+dLat].map(v=>v.toFixed(5)).join(','),
+    fields:'{incidents{geometry{type,coordinates},properties{iconCategory,events{description},from,to,delay,length,roadNumbers}}}',language:'it-IT',timeValidityFilter:'present'});
+  $('msg').textContent='Aggiorno…';
+  try{
+    const res=await fetch('https://api.tomtom.com/traffic/services/5/incidentDetails?'+q);
+    if(!res.ok)throw new Error(res.status==429?'limite gratuito raggiunto':res.status==403?'chiave non valida o non autorizzata':'errore '+res.status);
+    const dati=await res.json();
+    if(n!==richiesta)return;
+    const el=(dati.incidents||[]).map(i=>{
+      const g=i.geometry,c=g.type==='Point'?[g.coordinates]:g.coordinates;
+      let best=null,d=Infinity;
+      c.forEach(p=>{const x=dist(pos,[p[1],p[0]]);if(x<d){d=x;best=[p[1],p[0]]}});
+      return {p:i.properties,d,ll:best};
+    }).filter(i=>i.d<=r).sort((a,b)=>priorita(a.p)-priorita(b.p)||a.d-b.d);
+    eventi=el;intestazione=`entro ${r} km · ${new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}`;
+    ultimo=Date.now();
+    disegna();
+  }catch(e){if(n===richiesta)$('msg').textContent='Dati non disponibili: '+e.message}
+}
+function priorita(p){return [1,14].includes(p.iconCategory)?0:p.iconCategory===6?1:2}
+function popupAperto(){return !!(map._popup&&map._popup.isOpen())}
+let daRidisegnare=false;
+map.on('popupopen',e=>setTimeout(()=>{if(e.popup.isOpen())map.panTo(e.popup.getLatLng(),{animate:false})},50));
+map.on('popupclose',()=>setTimeout(()=>{
+  if(popupAperto())return;
+  if(daRidisegnare)disegna();
+  if(guida!==null&&pos)map.setView(pos,map.getZoom());
+},0));
+function disegna(){
+    if(popupAperto()){daRidisegnare=true;$('msg').textContent='Elenco in attesa: chiudi il riquadro';return}
+    daRidisegnare=false;
+    const el=filtro?eventi.filter(i=>filtro.split(',').map(Number).includes(i.p.iconCategory)):eventi;
+    punti.clearLayers();$('lista').replaceChildren();
+    document.querySelectorAll('#filtri button').forEach(x=>{
+      if(!x.dataset.n)x.dataset.n=x.textContent;
+      const f=x.dataset.f.split(',').map(Number);
+      x.textContent=x.dataset.n+(x.dataset.f?' '+eventi.filter(i=>f.includes(i.p.iconCategory)).length:'');
+    });
+    if(!el.length)$('lista').textContent='Nessuna segnalazione di questo tipo nel raggio scelto. Prova ad aumentare i km.';
+    el.forEach(({p,d,ll},indice)=>{
+      const titolo=(TIPI[p.iconCategory]||'ℹ️ Evento')+((p.roadNumbers||[]).length?' · '+p.roadNumbers.join(', '):'');
+      const info=[d.toFixed(1)+' km',p.delay>0?'ritardo '+Math.max(1,Math.round(p.delay/60))+' min':'',(p.events||[]).map(e=>e.description).join(', ')].filter(Boolean).join(' · ');
+      const div=document.createElement('div');div.className='i';
+      const b=document.createElement('b');b.textContent=titolo;
+      const loc=document.createElement('small');loc.className='loc';loc.dataset.k=chiaveLuogo(ll);loc.textContent=luoghi[loc.dataset.k]?'📌 '+luoghi[loc.dataset.k]:'';
+      const s1=document.createElement('small');s1.textContent=[p.from,p.to].filter(Boolean).join(' → ');
+      const s2=document.createElement('small');s2.textContent=info;
+      div.append(b,loc,s1,s2);
+      const m=L.marker(ll,{icon:L.divIcon({className:'ico',html:(TIPI[p.iconCategory]||'ℹ️').split(' ')[0],iconSize:[30,30]})}).bindPopup(div.cloneNode(true)).addTo(punti);
+      div.onclick=()=>{map.setView(ll,15);m.setPopupContent(div.cloneNode(true));m.openPopup()};
+      m.on('popupopen',()=>m.setPopupContent(div.cloneNode(true)));
+      if(indice<40)cercaLuogo(ll);
+      $('lista').append(div);
+    });
+    $('msg').textContent=`${el.length} segnalazioni ${intestazione}`;
+}
+document.querySelectorAll('#filtri button').forEach(b=>b.onclick=()=>{
+  map.closePopup();
+  filtro=b.dataset.f;
+  document.querySelectorAll('#filtri button').forEach(x=>x.classList.toggle('on',x===b));
+  if(ultimo)disegna();
+});
+function posiziona(g){
+  pos=[g.coords.latitude,g.coords.longitude];
+  if(io)io.setLatLng(pos);else io=L.circleMarker(pos,{radius:8,color:'#06f',fillOpacity:1}).addTo(map);
+  const ll=pos[0]+','+pos[1];
+  $('waze').href=`https://waze.com/ul?ll=${ll}&z=13`;
+  $('gmaps').href=`https://www.google.com/maps/@?api=1&map_action=map&center=${ll}&zoom=13&layer=traffic`;
+  $('amaps').href=`https://maps.apple.com/?ll=${ll}&z=13`;
+}
+const errPos=()=>$('msg').textContent='Posizione non autorizzata o non disponibile.';
+const opzPos={enableHighAccuracy:true,timeout:15000};
+function localizza(centra){
+  if(!navigator.geolocation){$('msg').textContent='GPS non disponibile.';return}
+  navigator.geolocation.getCurrentPosition(g=>{
+    posiziona(g);
+    if(centra===true||guida!==null)map.setView(pos,guida===null?12:map.getZoom());
+    strato();carica();
+    if(vedi&&(!centroVelox||dist(centroVelox,pos)>1))caricaVelox();
+    mostraCondivisa();
+  },errPos,opzPos);
+}
+// segui posizione: segnalazioni ricaricate solo dopo 1 km e almeno 2 minuti (limite gratuito)
+let guida=null,ultimaPos=null,provato=0;
+function segui(on){
+  if(guida!==null){navigator.geolocation.clearWatch(guida);guida=null}
+  if(on&&navigator.geolocation){
+    guida=navigator.geolocation.watchPosition(g=>{
+      posiziona(g);
+      if(!popupAperto())map.setView(pos,Math.max(map.getZoom(),14));
+      orienta(g.coords);vicinoVelox();
+      if(!ultimaPos)ultimaPos=pos;
+      if(dist(ultimaPos,pos)>=1&&Date.now()-Math.max(ultimo,provato)>=120000){ultimaPos=pos;provato=Date.now();carica()}
+    },errPos,opzPos);
+  }
+  $('segui').classList.toggle('on',guida!==null);
+  mem.set('segui',guida!==null?'1':'');
+}
+$('segui').onclick=()=>segui(guida===null);
+map.on('dragstart',()=>{if(guida!==null)segui(false)});
+// orientamento: nord in alto oppure verso dove sei rivolto (bussola da fermo, GPS in movimento)
+let marcia=false,inMoto=0,angolo=null,lettoBussola=false;
+function ruota(g){if(map.setBearing)map.setBearing((g+360)%360)}
+function punta(h){
+  if(!marcia||popupAperto())return;
+  if(angolo!==null&&Math.abs(((h-angolo+540)%360)-180)<4)return;
+  angolo=h;ruota(-h);
+}
+function orienta(c){if(c.speed>2&&c.heading>=0){inMoto=Date.now();punta(c.heading)}}
+function bussola(e){
+  if(typeof e.webkitCompassHeading!=='number')return;
+  lettoBussola=true;
+  if(Date.now()-inMoto>5000)punta(e.webkitCompassHeading);
+}
+let tAvviso;
+function avvisa(t){$('avviso').textContent=t;$('avviso').hidden=false;clearTimeout(tAvviso);tAvviso=setTimeout(()=>$('avviso').hidden=true,5000)}
+async function cambiaOrientamento(b){
+  marcia=!marcia;angolo=null;b.textContent=marcia?'🧭':'N';
+  window.removeEventListener('deviceorientation',bussola);
+  if(!marcia){ruota(0);avvisa('Nord in alto');return}
+  let ok=true;
+  try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)ok=await DeviceOrientationEvent.requestPermission()==='granted'}catch(e){ok=false}
+  if(ok)window.addEventListener('deviceorientation',bussola);
+  segui(true);
+  avvisa(ok?'La mappa ruota verso dove sei rivolto':'Bussola non autorizzata: la mappa ruota solo in movimento');
+}
+function controllo(posizione,testo,titolo,azione){
+  const C=L.Control.extend({onAdd(){
+    const b=L.DomUtil.create('button','ctl');b.type='button';b.textContent=testo;b.setAttribute('aria-label',titolo);
+    L.DomEvent.disableClickPropagation(b);b.onclick=()=>azione(b);return b;
+  }});
+  new C({position:posizione}).addTo(map);
+}
+controllo('topright','⛶','Estendi mappa',b=>{
+  const on=document.body.classList.toggle('esteso');b.textContent=on?'✕':'⛶';
+  map.invalidateSize();if(guida!==null&&pos&&!popupAperto())map.setView(pos,map.getZoom());
+});
+controllo('topright','N','Orientamento mappa',cambiaOrientamento);
+controllo('topright','🏔','Mappa sentieri',()=>{
+  mappaSentieri(!topo);
+  if(typeof avvisa==='function')avvisa(topo?'Percorsi segnati: toccane uno per sigla e nome':'Mappa traffico');
+});
+const legenda=L.control({position:'bottomleft'});
+legenda.onAdd=()=>{const d=L.DomUtil.create('div');d.id='legenda';d.innerHTML='<i style="background:#2e9e3f"></i>scorrevole<i style="background:#f5a623"></i>rallentato<i style="background:#d9261c"></i>coda';return d};
+legenda.addTo(map);
+// schermo sempre acceso
+let blocco=null,vuoleAcceso=mem.get('acceso')==='1';
+async function schermo(){
+  try{
+    if(vuoleAcceso&&!document.hidden){
+      if(!blocco||blocco.released)blocco=await navigator.wakeLock.request('screen');
+      blocco.onrelease=()=>$('acceso').classList.remove('on');
+    }else if(blocco){await blocco.release();blocco=null}
+  }catch(e){blocco=null}
+  const attivo=!!blocco&&!blocco.released;
+  $('acceso').classList.toggle('on',attivo);
+  return attivo;
+}
+$('acceso').onclick=async()=>{
+  vuoleAcceso=!(blocco&&!blocco.released);mem.set('acceso',vuoleAcceso?'1':'');
+  if(!await schermo()&&vuoleAcceso)alert('Questo telefono non consente di tenere acceso lo schermo da qui.');
+};
+// localita' delle segnalazioni (una richiesta alla volta, con memoria)
+let luoghi={},coda=[],cercando=false;
+try{luoghi=JSON.parse(mem.get('luoghi'))||{}}catch(e){}
+const chiaveLuogo=ll=>ll[0].toFixed(3)+','+ll[1].toFixed(3);
+async function cercaLuogo(ll){
+  const k=chiaveLuogo(ll);
+  if(luoghi[k]||coda.includes(k)||!key)return;
+  coda.push(k);
+  if(cercando)return;
+  cercando=true;
+  while(coda.length){
+    const c=coda[0];
+    try{
+      const res=await fetch(`https://api.tomtom.com/search/2/reverseGeocode/${c}.json?key=${encodeURIComponent(key)}&language=it-IT`);
+      if(!res.ok){coda=[];break}
+      const a=(await res.json()).addresses?.[0]?.address||{};
+      const nome=[a.municipality,a.municipalitySubdivision].filter((x,i,t)=>x&&t.indexOf(x)===i).join(' - ');
+      if(nome){
+        luoghi[c]=nome+(a.countrySecondarySubdivision?' ('+a.countrySecondarySubdivision+')':'');
+        document.querySelectorAll('.loc').forEach(e=>{if(e.dataset.k===c)e.textContent='📌 '+luoghi[c]});
+      }
+    }catch(e){}
+    coda.shift();
+    await new Promise(f=>setTimeout(f,250));
+  }
+  mem.set('luoghi',JSON.stringify(Object.fromEntries(Object.entries(luoghi).slice(-300))));
+  cercando=false;
+}
+// pannello
+function pannello(titolo){
+  const p=$('pan');p.replaceChildren();p.hidden=false;
+  const h=document.createElement('b');h.textContent=titolo;p.append(h);
+  voce('✕ Chiudi',()=>p.hidden=true);
+  return p;
+}
+function voce(testo,azione){const b=document.createElement('button');b.textContent=testo;b.onclick=azione;$('pan').append(b);return b}
+// condivisione (la chiave non viene mai inclusa)
+async function invia(testo,url){
+  $('pan').hidden=true;
+  try{
+    if(navigator.share)await navigator.share({title:'Traffico',text:testo,url});
+    else{await navigator.clipboard.writeText(testo+' '+url);avvisa('Link copiato')}
+  }catch(e){if(e.name!=='AbortError')prompt('Copia il link',url)}
+}
+$('condividi').onclick=()=>{
+  if(!pos){avvisa('Posizione non ancora disponibile');return}
+  pannello('Condividi');
+  voce('📍 La mia posizione (Mappe)',()=>invia('Sono qui',`https://maps.apple.com/?ll=${pos[0]},${pos[1]}&q=${encodeURIComponent('Sono qui')}`));
+  voce('📍 La mia posizione (Google)',()=>invia('Sono qui',`https://www.google.com/maps/search/?api=1&query=${pos[0]},${pos[1]}`));
+  voce('🗺 La mappa che sto guardando',()=>{const c=map.getCenter();invia('Mappa traffico',`${location.origin}${location.pathname}?lat=${c.lat.toFixed(5)}&lon=${c.lng.toFixed(5)}&z=${map.getZoom()}`)});
+};
+// navigazione: ricerca destinazione, percorso con traffico, avvio nelle app di navigazione
+const rotta=L.layerGroup().addTo(map);
+let giro=null;
+let modo=mem.get('modo')||'car';
+const MODI={car:'🚗 Auto',pedestrian:'🚶 A piedi',bicycle:'🚲 Bici'};
+function distanze(punti){const c=[0];for(let i=1;i<punti.length;i++)c.push(c[i-1]+map.distance(punti[i-1],punti[i]));return c}
+// piedi e bici: BRouter (sentieri OpenStreetMap, dislivello)
+const SVOLTE={2:['Svolta a sinistra','LEFT'],3:['Piega leggermente a sinistra','LEFT'],4:['Svolta stretta a sinistra','LEFT'],5:['Svolta a destra','RIGHT'],6:['Piega leggermente a destra','RIGHT'],7:['Svolta stretta a destra','RIGHT'],8:['Tieni la sinistra','LEFT'],9:['Tieni la destra','RIGHT'],10:['Torna indietro','UTURN'],11:['Torna indietro','UTURN'],12:['Sei fuori percorso',''],13:['Alla rotonda, uscita','ROUNDABOUT'],14:['Alla rotonda, uscita','ROUNDABOUT']};
+async function sentiero(a,m){
+  const profili=m==='bicycle'?['trekking']:['hiking-mountain','hiking-beta'];
+  for(const profilo of profili){
+    try{
+      const res=await fetch(`https://brouter.de/brouter?lonlats=${pos[1]},${pos[0]}%7C${a[1]},${a[0]}&profile=${profilo}&alternativeidx=0&format=geojson&timode=2`);
+      if(!res.ok)continue;
+      const f=(await res.json()).features[0],P=f.properties,punti=f.geometry.coordinates.map(c=>[c[1],c[0]]),cum=distanze(punti);
+      const metriTot=cum[cum.length-1],salita=Math.max(0,+P['filtered ascend']||0);
+      const ist=(P.voicehints||[]).filter(h=>SVOLTE[h[1]]&&h[1]!==12).map(h=>({routeOffsetInMeters:cum[h[0]]||0,maneuver:SVOLTE[h[1]][1],message:SVOLTE[h[1]][0]+(h[1]>=13&&h[2]?' '+Math.abs(h[2]):'')}));
+      ist.unshift({routeOffsetInMeters:0,maneuver:'DEPART',message:'Parti'});
+      ist.push({routeOffsetInMeters:metriTot,maneuver:'ARRIVE',message:'Arrivo a destinazione'});
+      // tipo di via e fondo: gia' presenti nella risposta del percorso
+      const righe=P.messages||[],iD=righe[0]?.indexOf('Distance'),iT=righe[0]?.indexOf('WayTags'),tratti=[];
+      let fatti=0;
+      righe.slice(1).forEach(v=>{fatti+=+v[iD]||0;tratti.push({fino:fatti,tag:Object.fromEntries(String(v[iT]||'').split(' ').map(c=>c.split('=')))})});
+      ist.forEach(x=>{
+        const t=(tratti.find(v=>v.fino>x.routeOffsetInMeters+15)||tratti[tratti.length-1])?.tag;
+        if(t)Object.assign(x,{tipo:TIPOVIA[t.highway],fondo:FONDO[t.surface],scala:SCALA[t.sac_scale]});
+        componi(x);
+      });
+      const sec=m==='bicycle'?(+P['total-time']||metriTot/4.2):metriTot/1000/4.5*3600+salita/600*3600;
+      return {a,modo:m,punti,cum,ist,i:0,m:{lengthInMeters:metriTot,travelTimeInSeconds:sec,salita}};
+    }catch(e){}
+  }
+  return null;
+}
+async function calcola(a,m){
+  if(m!=='car'){const g=await sentiero(a,m);if(g)return g}
+  const res=await fetch(`https://api.tomtom.com/routing/1/calculateRoute/${pos[0]},${pos[1]}:${a[0]},${a[1]}/json?key=${encodeURIComponent(key)}&traffic=true&travelMode=${m}&instructionsType=text&language=it-IT`);
+  if(!res.ok)throw new Error(res.status);
+  const R=(await res.json()).routes[0],punti=R.legs.flatMap(l=>l.points.map(q=>[q.latitude,q.longitude]));
+  (R.guidance?.instructions||[]).forEach(x=>{
+    const num=(x.roadNumbers||[]).join(', ');
+    x.via=[x.street,num].filter(Boolean).join(' · ');
+    x.tipo=tipoDaSigla(num);componi(x);
+  });
+  return {a,modo:m,riserva:m!=='car',m:R.summary,punti,cum:distanze(punti),ist:R.guidance?.instructions||[],i:0};
+}
+// via, tipo di strada o sentiero e fondo per ogni indicazione (dati OpenStreetMap, una sola richiesta)
+const TIPOVIA={motorway:'autostrada',motorway_link:'raccordo autostradale',trunk:'superstrada',trunk_link:'raccordo',primary:'strada principale',primary_link:'raccordo',secondary:'strada secondaria',secondary_link:'raccordo',tertiary:'strada locale',tertiary_link:'raccordo',unclassified:'strada minore',residential:'strada residenziale',living_street:'zona residenziale',service:'strada di servizio',pedestrian:'zona pedonale',footway:'percorso pedonale',cycleway:'pista ciclabile',path:'sentiero',track:'strada sterrata o carrareccia',steps:'scalinata',bridleway:'mulattiera'};
+const FONDO={asphalt:'asfalto',paved:'pavimentato',concrete:'cemento',unpaved:'non asfaltato',compacted:'sterrato compatto',gravel:'ghiaia',fine_gravel:'ghiaino',pebblestone:'ciottoli',ground:'terra',dirt:'terra',earth:'terra',mud:'fango',grass:'erba',sand:'sabbia',rock:'roccia',paving_stones:'lastricato',sett:'pavé',cobblestone:'acciottolato',wood:'legno'};
+const SCALA={hiking:'T1',mountain_hiking:'T2',demanding_mountain_hiking:'T3',alpine_hiking:'T4',demanding_alpine_hiking:'T5',difficult_alpine_hiking:'T6'};
+function puntoA(g,m){
+  let i=1;while(i<g.cum.length-1&&g.cum[i]<m)i++;
+  const A=g.punti[i-1],B=g.punti[i],t=Math.max(0,Math.min(1,(m-g.cum[i-1])/(g.cum[i]-g.cum[i-1]||1)));
+  return [A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t];
+}
+function scarto(p,w){
+  const k=Math.cos(p[0]*Math.PI/180)*111320,xy=q=>[(q.lon-p[1])*k,(q.lat-p[0])*111320];
+  let m=Infinity;
+  for(let i=1;i<w.length;i++){
+    const A=xy(w[i-1]),B=xy(w[i]),dx=B[0]-A[0],dy=B[1]-A[1],t=Math.max(0,Math.min(1,-(A[0]*dx+A[1]*dy)/(dx*dx+dy*dy||1)));
+    m=Math.min(m,Math.hypot(A[0]+t*dx,A[1]+t*dy));
+  }
+  return m;
+}
+const tipoDaSigla=n=>/^SS/.test(n)?'strada statale':/^SP/.test(n)?'strada provinciale':/^SR/.test(n)?'strada regionale':/^A\d/.test(n)?'autostrada':undefined;
+function componi(x){
+  x.dove=[x.via,x.tipo,x.fondo,x.scala&&'difficoltà '+x.scala,x.cai&&'segnavia '+x.cai].filter(Boolean).join(' · ');
+}
+function aggiornaElenco(){document.querySelectorAll('#pan small[data-i]').forEach(e=>e.textContent=giro?.ist[+e.dataset.i]?.dove||'')}
+// nome della via piu' vicina (TomTom), solo se davvero sul percorso
+async function nomiVie(g,scelte){
+  for(const {x,p} of scelte.filter(v=>!v.x.via).slice(0,40)){
+    if(giro!==g||!key)return;
+    try{
+      const d=await scarica(`https://api.tomtom.com/search/2/reverseGeocode/${p[0].toFixed(6)},${p[1].toFixed(6)}.json?key=${encodeURIComponent(key)}&radius=30&language=it-IT`,8000);
+      const v=d.addresses?.[0],a=v?.address,q=String(v?.position||'').split(',').map(Number);
+      if(a&&!x.via&&(q.length!==2||map.distance(p,q)<30)){
+        const num=(a.routeNumbers||[]).join(', ');
+        x.via=[a.streetName||a.street,num].filter(Boolean).join(' · ');x.tipo=x.tipo||tipoDaSigla(num);
+        componi(x);aggiornaElenco();
+      }
+    }catch(e){}
+    await new Promise(f=>setTimeout(f,250));
+  }
+}
+async function arricchisci(g){
+  const fine=g.cum[g.cum.length-1];
+  const scelte=g.ist.filter(x=>x.routeOffsetInMeters<fine-5).slice(0,80).map(x=>({x,p:puntoA(g,Math.min(fine,x.routeOffsetInMeters+20))}));
+  if(!scelte.length)return;
+  const perNomi=g.modo==='car'?Promise.resolve():nomiVie(g,scelte);
+  const q=`[out:json][timeout:25];(${scelte.map(v=>`way(around:12,${v.p[0].toFixed(6)},${v.p[1].toFixed(6)})[highway];`).join('')})->.w;.w out tags geom;rel(bw.w)[route~"^(hiking|foot)$"];out body;`;
+  try{
+    const E=await overpass(q),vie=E.filter(e=>e.type==='way'&&e.geometry),segnavia=E.filter(e=>e.type==='relation');
+    scelte.forEach(({x,p})=>{
+      let w=null,d=15;
+      vie.forEach(v=>{const n=scarto(p,v.geometry);if(n<d){d=n;w=v}});
+      if(!w)return;
+      const t=w.tags||{},rif=String(t.ref||'');
+      const tipo=/^SS/.test(rif)?'strada statale':/^SP/.test(rif)?'strada provinciale':TIPOVIA[t.highway]||'strada';
+      const nome=[t.name,rif].filter(Boolean).join(' · ');
+      const cai=[...new Set(segnavia.filter(r=>r.members?.some(m=>m.type==='way'&&m.ref===w.id)).map(r=>r.tags?.ref).filter(Boolean))];
+      Object.assign(x,{via:nome||x.via,tipo,fondo:FONDO[t.surface]||x.fondo,scala:SCALA[t.sac_scale]||x.scala,cai:cai.join(', ')});
+      componi(x);
+    });
+    aggiornaElenco();
+  }catch(e){
+    await perNomi;
+    if(giro===g&&scelte.every(v=>!v.x.via))avvisa('Nomi delle vie non disponibili per questo percorso');
+  }
+}
+// siti gratuiti, aperti sulla zona che si sta guardando
+function sitiUtili(){
+  pannello('Siti utili per bici e a piedi');
+  const avviso=document.createElement('p');avviso.textContent='Solo collegamenti: l’app non cerca dentro questi siti.';$('pan').append(avviso);
+  const c=map.getCenter(),la=c.lat.toFixed(5),lo=c.lng.toFixed(5),z=Math.min(16,Math.max(11,map.getZoom()));
+  [['🚶 Waymarked Trails: sentieri segnati',`https://hiking.waymarkedtrails.org/#?map=${z}!${la}!${lo}`],
+   ['🚲 Waymarked Trails: ciclabili (EV5, locali)',`https://cycling.waymarkedtrails.org/#?map=${z}!${la}!${lo}`],
+   ['🚵 Waymarked Trails: mountain bike',`https://mtb.waymarkedtrails.org/#?map=${z}!${la}!${lo}`],
+   ['🏔 OpenTopoMap: rilievi e sentieri',`https://opentopomap.org/#map=${z}/${la}/${lo}`],
+   ['🗺 CyclOSM: mappa per ciclisti',`https://www.cyclosm.org/#map=${z}/${la}/${lo}/cyclosm`],
+   ['📈 BRouter: percorsi con profilo altimetrico',`https://brouter.de/brouter-web/#map=${z}/${la}/${lo}/standard`],
+   ['🚴 Piste-ciclabili.com: Lombardia','https://www.piste-ciclabili.com/regione-lombardia'],
+   ['⛰ Escursione.it: sentieri in Lombardia','https://escursione.it/percorsi/regione/lombardia'],
+   ['🇪🇺 EuroVelo 5, sito ufficiale','https://en.eurovelo.com/ev5'],
+   ['🥾 Geoportale Lombardia (catasto sentieri)','https://www.geoportale.regione.lombardia.it/']
+  ].forEach(([n,u])=>{const a=document.createElement('a');a.className='b sito';a.href=u;a.target='_blank';a.rel='noopener';a.textContent=n;$('pan').append(a)});
+}
+// dati OpenStreetMap: prova piu' server, con tempo massimo
+async function overpass(q){
+  let errore;
+  for(const server of ['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter']){
+    const stop=new AbortController(),t=setTimeout(()=>stop.abort(),12000);
+    try{
+      const res=await fetch(server,{method:'POST',body:new URLSearchParams({data:q}),signal:stop.signal});
+      if(!res.ok)throw new Error('errore '+res.status);
+      const d=await res.json();
+      if(d.remark&&!d.elements?.length)throw new Error('server occupato');
+      return d.elements||[];
+    }catch(e){errore=e.name==='AbortError'?new Error('tempo scaduto'):e}
+    finally{clearTimeout(t)}
+  }
+  throw errore;
+}
+async function scarica(url,ms){
+  const stop=new AbortController(),t=setTimeout(()=>stop.abort(),ms);
+  try{
+    const res=await fetch(url,{signal:stop.signal});
+    if(!res.ok)throw new Error('errore '+res.status);
+    return await res.json();
+  }catch(e){throw e.name==='AbortError'?new Error('tempo scaduto'):e}
+  finally{clearTimeout(t)}
+}
+// riscontro delle fonti interrogate dall'app: ✅ dati, ➖ nessun risultato, ❌ nessuna risposta
+const esito=(nome,quanti,unita)=>quanti===null?`❌ ${nome}: non risponde`:quanti?`✅ ${nome}${unita?`: ${quanti} ${quanti===1?'percorso':unita}`:''}`:`➖ ${nome}: nessun risultato`;
+function mostraFonti(dove,righe){
+  const h=document.createElement('h4');h.textContent='Fonti consultate';dove.append(h);
+  righe.forEach(t=>{const p=document.createElement('div');p.textContent=t;dove.append(p)});
+}
+// percorsi segnati in un riquadro: Waymarked Trails (stessa fonte delle linee), poi OpenStreetMap, poi Overpass
+async function cercaPercorsi(sud,ovest,nord,est){
+  const mx=lo=>lo*20037508.34/180,my=la=>Math.log(Math.tan((90+la)*Math.PI/360))/Math.PI*20037508.34;
+  const box=[mx(ovest),my(sud),mx(est),my(nord)].map(v=>v.toFixed(1)).join(',');
+  const temi={hiking:'hiking',cycling:'bicycle',mtb:'mtb'};
+  const risposte=await Promise.allSettled(Object.keys(temi).map(async t=>
+    (await scarica(`https://${t}.waymarkedtrails.org/api/v1/list/by_area?bbox=${box}&limit=100`,12000)).results.map(x=>({id:x.id,tags:{route:temi[t],ref:x.ref,name:x.name}}))));
+  const trovati=risposte.flatMap(x=>x.status==='fulfilled'?x.value:[]);
+  trovati.parziale=risposte.some(x=>x.status==='rejected');
+  trovati.troncato=risposte.some(x=>x.status==='fulfilled'&&x.value.length>=20&&x.value.length%10===0);
+  const fonti=trovati.fonti=Object.keys(temi).map((t,i)=>esito(`Waymarked Trails ${{hiking:'a piedi',cycling:'bici',mtb:'MTB'}[t]}`,risposte[i].status==='fulfilled'?risposte[i].value.length:null,'percorsi'));
+  if(trovati.length||!trovati.parziale)return trovati;
+  const con=(nome,el)=>{fonti.push(esito(nome,el.length,'percorsi'));el.fonti=fonti;return el};
+  if((est-ovest)*(nord-sud)<.001){
+    try{
+      const d=await scarica(`https://api.openstreetmap.org/api/0.6/map.json?bbox=${[ovest,sud,est,nord].map(v=>v.toFixed(6)).join(',')}`,12000);
+      return con('OpenStreetMap',d.elements.filter(x=>x.type==='relation'&&/^(hiking|foot|bicycle|mtb)$/.test(x.tags?.route)));
+    }catch(e){fonti.push(esito('OpenStreetMap',null))}
+  }
+  try{
+    return con('Overpass',(await overpass(`[out:json][timeout:20];rel[type~"^(route|superroute)$"][route~"^(hiking|foot|bicycle|mtb)$"](${[sud,ovest,nord,est].map(v=>v.toFixed(6)).join(',')});out tags;`)).filter(x=>x.type==='relation'));
+  }catch(e){fonti.push(esito('Overpass',null));e.fonti=fonti;throw e}
+}
+// preferiti dei percorsi segnati
+const SITI={cycling:'🚲 In bici',mtb:'🚵 Mountain bike',hiking:'🚶 A piedi'};
+let percorsiPref=[];
+const valePercorso=v=>v&&Number.isInteger(v.id)&&v.id>0&&Object.hasOwn(SITI,v.sito)&&typeof v.nome==='string';
+try{percorsiPref=(JSON.parse(mem.get('percorsi'))||[]).filter(valePercorso)}catch(e){}
+const ePreferito=id=>percorsiPref.some(v=>v.id===id);
+function cambiaPreferito(id,sito,nome){
+  const c=ePreferito(id);
+  percorsiPref=c?percorsiPref.filter(v=>v.id!==id):[...percorsiPref,{id,sito,nome}];
+  mem.set('percorsi',JSON.stringify(percorsiPref));
+  if(!c&&tracciati.has(id))conserva(id,tracciati.get(id));
+  if(c){delete conservati[id];mem.set('tracciati',JSON.stringify(conservati))}
+  avvisa(c?'Tolto dai preferiti':'★ Aggiunto ai preferiti');
+}
+function stella(id,sito,nome,testo,dopo){
+  const b=document.createElement('button');b.type='button';
+  const scrivi=()=>{b.textContent=testo(ePreferito(id));b.setAttribute('aria-label',ePreferito(id)?'Togli dai preferiti':'Aggiungi ai preferiti')};
+  b.onclick=ev=>{ev.stopPropagation();cambiaPreferito(id,sito,nome);scrivi();dopo?.()};
+  scrivi();return b;
+}
+// distanza in metri dal punto p al tracciato piu' vicino
+function distanzaDa(p,l){
+  const k=Math.cos(p[0]*Math.PI/180)*111320,xy=q=>[(q[1]-p[1])*k,(q[0]-p[0])*111320];
+  let min=Infinity;
+  l.forEach(seg=>seg.forEach((q,i)=>{
+    const B=xy(q),A=i?xy(seg[i-1]):B,dx=B[0]-A[0],dy=B[1]-A[1],t=Math.max(0,Math.min(1,-(A[0]*dx+A[1]*dy)/(dx*dx+dy*dy||1)));
+    min=Math.min(min,Math.hypot(A[0]+t*dx,A[1]+t*dy));
+  }));
+  return min;
+}
+const daTe=d=>d<50?'passa da qui':`a ${d<950?Math.round(d/10)*10+' m':(d/1000).toFixed(1)+' km'} da te`;
+function rigaPercorso(dove,id,sito,nome,dopo,nota){
+  const riga=document.createElement('div');riga.className='vp';
+  const mostra=document.createElement('button');mostra.type='button';mostra.textContent=nome+(nota?' · '+nota:'');
+  mostra.onclick=()=>mostraSegnato(id,sito,nome);
+  const p=stella(id,sito,nome,c=>c?'★':'☆',dopo);p.className='info';
+  const a=document.createElement('button');a.type='button';a.className='info';a.textContent='ℹ️';a.setAttribute('aria-label','Dettagli');
+  a.onclick=ev=>{ev.stopPropagation();schedaPercorso(id,sito,nome)};
+  riga.append(mostra,p,a);dove.append(riga);
+}
+function vociPercorsi(dove,trovati,vicino){
+  trovati.forEach(x=>{
+    const t=x.tags||{},sito=t.route==='bicycle'?'cycling':t.route==='mtb'?'mtb':'hiking';
+    const icona={cycling:'🚲',mtb:'🚵',hiking:'🚶'}[sito],nome=`${t.ref?t.ref+' · ':''}${t.name||[t.from,t.to].filter(Boolean).join(' - ')||'senza nome'}`;
+    rigaPercorso(dove,x.id,sito,`${icona} ${nome}`,null,vicino?.has(x.id)?daTe(vicino.get(x.id)):'');
+  });
+}
+function elencoPercorsiPreferiti(){
+  pannello('Percorsi preferiti');
+  if(!percorsiPref.length){const p=document.createElement('p');p.textContent='Nessun percorso preferito: tocca ☆ accanto a un percorso.';$('pan').append(p);return}
+  Object.entries(SITI).forEach(([sito,titolo])=>{
+    const g=percorsiPref.filter(v=>v.sito===sito).sort((x,y)=>x.nome.localeCompare(y.nome,'it',{numeric:true}));
+    if(!g.length)return;
+    const h=document.createElement('h4');h.textContent=`${titolo} (${g.length})`;$('pan').append(h);
+    g.forEach(v=>rigaPercorso($('pan'),v.id,v.sito,v.nome,elencoPercorsiPreferiti));
+  });
+}
+// percorso segnato disegnato per intero sulla nostra mappa
+const evidenziato=L.layerGroup().addTo(map);
+let sceltoSegnato=0;
+function linee(o,out){
+  if(Array.isArray(o)){
+    if(o.length>1&&Array.isArray(o[0])&&typeof o[0][0]==='number')out.push(o.map(c=>Math.abs(c[0])>180||Math.abs(c[1])>90
+      ?[Math.atan(Math.exp(c[1]/20037508.34*Math.PI))*360/Math.PI-90,c[0]/20037508.34*180]:[c[1],c[0]]));
+    else o.forEach(v=>linee(v,out));
+  }else if(o&&typeof o==='object')['features','geometry','geometries','coordinates'].forEach(k=>o[k]&&linee(o[k],out));
+  return out;
+}
+// tracciati gia' scaricati: in memoria; quelli preferiti anche salvati sul telefono
+const tracciati=new Map();
+let conservati={};
+try{conservati=JSON.parse(mem.get('tracciati'))||{}}catch(e){}
+function conserva(id,l){
+  const corto=l.map(seg=>{
+    let u=seg[0];
+    return seg.filter((q,i)=>{if(i&&i<seg.length-1&&map.distance(u,q)<30)return false;u=q;return true}).map(q=>[+q[0].toFixed(5),+q[1].toFixed(5)]);
+  });
+  const peso=JSON.stringify(corto).length;
+  if(peso>200000||JSON.stringify(conservati).length+peso>1500000)return;
+  conservati[id]=corto;mem.set('tracciati',JSON.stringify(conservati));
+}
+async function geometria(id,sito){
+  const gia=tracciati.get(id)||conservati[id];
+  if(gia)return gia;
+  const l=await scaricaTracciato(id,sito);
+  tracciati.set(id,l);if(ePreferito(id))conserva(id,l);
+  return l;
+}
+async function scaricaTracciato(id,sito){
+  try{
+    const l=linee(await scarica(`https://${sito}.waymarkedtrails.org/api/v1/list/segments?bbox=-20037508,-20037508,20037508,20037508&relations=${id}`,15000),[]);
+    if(l.length)return l;
+  }catch(e){}
+  try{
+    const l=linee(await scarica(`https://${sito}.waymarkedtrails.org/api/v1/details/relation/${id}/geometry/geojson`,20000),[]);
+    if(l.length)return l;
+  }catch(e){}
+  try{
+    const E=(await scarica(`https://api.openstreetmap.org/api/0.6/relation/${id}/full.json`,15000)).elements;
+    const nodi=new Map(E.filter(x=>x.type==='node').map(x=>[x.id,[x.lat,x.lon]]));
+    const l=E.filter(x=>x.type==='way').map(w=>w.nodes.map(n=>nodi.get(n)).filter(Boolean));
+    if(l.length&&!E.some(x=>x.type==='relation'&&x.id===id&&x.members.some(m=>m.type==='relation')))return l;
+  }catch(e){}
+  const l=(await overpass(`[out:json][timeout:25];rel(${id})->.a;(.a;.a>>;)->.b;way.b;out geom;`)).filter(w=>w.geometry).map(w=>w.geometry.map(q=>[q.lat,q.lon]));
+  if(!l.length)throw new Error('tracciato non trovato');
+  return l;
+}
+async function mostraSegnato(id,sito,nome){
+  const n=++sceltoSegnato,box=$('segnato'),testo=document.createElement('span');
+  $('pan').hidden=true;map.closePopup();evidenziato.clearLayers();
+  const chiudi=document.createElement('button');chiudi.textContent='✕';
+  chiudi.onclick=()=>{sceltoSegnato++;evidenziato.clearLayers();box.hidden=true;map.invalidateSize()};
+  testo.textContent=`Carico ${nome}… (i percorsi molto lunghi richiedono più tempo)`;box.replaceChildren(testo,chiudi);box.hidden=false;map.invalidateSize();
+  try{
+    const l=await geometria(id,sito);
+    if(n!==sceltoSegnato)return;
+    mappaSentieri(true);
+    L.polyline(l,{color:'#fff',weight:9,opacity:.9,interactive:false}).addTo(evidenziato);
+    const linea=L.polyline(l,{color:'#e6007e',weight:5,interactive:false}).addTo(evidenziato);
+    const km=l.reduce((t,seg)=>t+seg.reduce((u,q,i)=>i?u+map.distance(seg[i-1],q):u,0),0)/1000;
+    testo.textContent=`${nome} · circa ${km<10?km.toFixed(1):Math.round(km)} km${pos?' · '+daTe(distanzaDa(pos,l)):''}`;
+    const tutto=document.createElement('button');tutto.textContent='🔍 Intero';
+    const torna=document.createElement('button');torna.textContent='↩ Torna';torna.hidden=true;
+    let prima=null,intero=null;
+    const inquadra=()=>{
+      // la vista da ritrovare e' quella di prima: non va sostituita se il percorso e' gia' tutto inquadrato
+      const gia=intero&&map.getZoom()===intero.z&&map.latLngToContainerPoint(intero.c).distanceTo(map.getSize().divideBy(2))<15;
+      if(!gia)prima={c:map.getCenter(),z:map.getZoom(),segui:guida!==null};
+      segui(false);map.fitBounds(linea.getBounds(),{padding:[20,20],animate:false});
+      intero={c:map.getCenter(),z:map.getZoom()};torna.hidden=false;
+    };
+    torna.onclick=()=>{map.closePopup();map.setView(prima.c,prima.z,{animate:false});if(prima.segui)segui(true);torna.hidden=true;intero=null};
+    tutto.onclick=inquadra;box.insertBefore(tutto,chiudi);box.insertBefore(torna,chiudi);
+    const info=document.createElement('button');info.textContent='ℹ️ Info';info.onclick=()=>schedaPercorso(id,sito,nome);box.insertBefore(info,chiudi);
+    box.insertBefore(stella(id,sito,nome,c=>c?'★':'☆'),chiudi);map.invalidateSize();inquadra();
+  }catch(e){if(n===sceltoSegnato)testo.textContent=`Tracciato non disponibile (${e.message}). Riprova.`}
+}
+// distanza dalla propria posizione per i percorsi trovati (anche quelli lunghissimi: solo il tratto in zona)
+async function distanzeVicine(E,box){
+  const vicino=new Map();let chieste=0,fallite=0;
+  await Promise.allSettled(Object.entries({hiking:['hiking','foot'],cycling:['bicycle'],mtb:['mtb']}).map(async([sito,tipi])=>{
+    const ids=E.filter(x=>tipi.includes(x.tags?.route)).map(x=>x.id);
+    if(!ids.length)return;
+    chieste++;fallite++;
+    const d=await scarica(`https://${sito}.waymarkedtrails.org/api/v1/list/segments?bbox=${box}&relations=${ids.join(',')}`,10000);
+    fallite--;
+    (d.features||[]).forEach(f=>{const l=linee(f,[]);if(l.length)vicino.set(f.id,distanzaDa(pos,l))});
+  }));
+  if(chieste)vicino.fonte=esito('Waymarked Trails distanze',fallite===chieste?null:vicino.size,'percorsi')+(fallite&&fallite<chieste?' (risposta parziale)':'');
+  return vicino;
+}
+let ricercaZona=0;
+async function percorsiInZona(dove){
+  if(dove!=='me'&&dove!=='vista')dove=!pos||(map.getZoom()>=10&&!map.getBounds().contains(pos))?'vista':'me';
+  const n=++ricercaZona,raggio=Math.min(10,+$('raggio').value);
+  pannello(dove==='me'?`Percorsi entro circa ${raggio} km da te`:'Percorsi nella zona inquadrata');
+  const scelta=document.createElement('div');scelta.className='modi';
+  [['me','📍 Attorno a me'],['vista','🗺 Zona inquadrata']].forEach(([k,t])=>{
+    const x=document.createElement('button');x.type='button';x.textContent=t;x.classList.toggle('on',k===dove);x.onclick=()=>percorsiInZona(k);scelta.append(x);
+  });
+  const stato=document.createElement('p');$('pan').append(scelta,stato);
+  if(dove==='me'&&!pos){stato.textContent='Posizione non ancora disponibile.';return}
+  if(dove==='vista'&&map.getZoom()<10){stato.textContent='La zona inquadrata è troppo grande: ingrandisci la mappa oppure usa «Attorno a me».';return}
+  stato.textContent='Cerco… può servire qualche secondo.';
+  try{
+    let b=map.getBounds();
+    if(dove==='me'){
+      const dLa=raggio/111,dLo=dLa/Math.cos(pos[0]*Math.PI/180);
+      b=L.latLngBounds([pos[0]-dLa,pos[1]-dLo],[pos[0]+dLa,pos[1]+dLo]);
+    }
+    const E=await cercaPercorsi(b.getSouth(),b.getWest(),b.getNorth(),b.getEast());
+    const mx=lo=>lo*20037508.34/180,my=la=>Math.log(Math.tan((90+la)*Math.PI/360))/Math.PI*20037508.34;
+    const vicino=dove==='me'?await distanzeVicine(E,[mx(b.getWest()),my(b.getSouth()),mx(b.getEast()),my(b.getNorth())].map(v=>v.toFixed(1)).join(',')):null;
+    if(!stato.isConnected||n!==ricercaZona)return;
+    stato.textContent=E.length?`Percorsi trovati: ${E.length}. Tocca il nome per vederlo sulla mappa, ℹ️ per i dettagli.`:'Nessun percorso segnato in questa zona.';
+    if(E.parziale||E.troncato||E.length>200){
+      const nota=document.createElement('p');nota.textContent=(E.parziale?'⚠️ Una fonte non ha risposto: elenco incompleto. ':dove==='me'?'⚠️ Elenco forse incompleto: riduci i km o ingrandisci la mappa e usa «Zona inquadrata». ':'⚠️ Elenco forse incompleto: ingrandisci la mappa. ');$('pan').append(nota);
+      voce('🔄 Riprova',()=>percorsiInZona(dove));
+    }
+    const quanto=x=>vicino?.get(x.id)??Infinity;
+    [['bicycle','🚲 In bici'],['mtb','🚵 Mountain bike'],['hiking','🚶 A piedi']].forEach(([tipo,titolo])=>{
+      const g=E.filter(x=>(x.tags?.route==='foot'?'hiking':x.tags?.route)===tipo).sort((x,y)=>(quanto(x)-quanto(y))||String(x.tags?.ref||'~').localeCompare(String(y.tags?.ref||'~'),'it',{numeric:true}));
+      if(!g.length)return;
+      const h=document.createElement('h4');h.textContent=`${titolo} (${g.length})`;$('pan').append(h);vociPercorsi($('pan'),g.slice(0,100),vicino);
+    });
+    mostraFonti($('pan'),[...(E.fonti||[]),...(vicino?.fonte?[vicino.fonte]:[])]);
+  }catch(e){if(stato.isConnected&&n===ricercaZona){stato.textContent='Ricerca non riuscita ('+e.message+'). Riprova tra un minuto.';voce('🔄 Riprova',()=>percorsiInZona(dove));if(e.fonti)mostraFonti($('pan'),e.fonti)}}
+}
+const SIGLE=[
+ ['Ciclabili',[['EV + numero','EuroVelo, rete europea (EV5 Via Romea Francigena)'],['BI + numero','Bicitalia, rete nazionale proposta da FIAB'],['PCIR + numero','Percorso Ciclabile di Interesse Regionale (Lombardia)'],['Altre sigle (es. PL1)','Itinerari locali di Comuni, parchi o province: il nome compare in «Percorsi in questa zona»']]],
+ ['A piedi',[['E1, E5…','Sentieri europei a lunga percorrenza'],['SI','Sentiero Italia CAI'],['AV','Alta Via'],['Solo numero','In genere segnavia del sentiero (CAI o ente locale)']]],
+ ['Difficoltà CAI',[['T','Turistico'],['E','Escursionistico'],['EE','Per escursionisti esperti'],['EEA','Per esperti con attrezzatura']]],
+ ['Difficoltà nelle indicazioni dell’app',[['T1–T6','Scala svizzera: T1 facile, T6 alpinismo difficile (la T non equivale alla T del CAI)']]],
+ ['Strade',[['A','Autostrada'],['SS','Strada statale'],['SR','Strada regionale'],['SP','Strada provinciale'],['SPexSS','Provinciale, un tempo statale'],['SC','Strada comunale']]]
+];
+function sigle(){
+  pannello('Significato delle sigle');
+  SIGLE.forEach(([titolo,voci])=>{
+    const h=document.createElement('h4');h.textContent=titolo;$('pan').append(h);
+    voci.forEach(([k,v])=>{const p=document.createElement('div'),b=document.createElement('b');b.textContent=k+': ';p.append(b,v);$('pan').append(p)});
+  });
+}
+// scelta dei percorsi visibili in mappa
+(()=>{
+  const tasto=(nome,etichetta,azione)=>{const b=document.createElement('button');b.type='button';b.textContent=nome;b.setAttribute('aria-label',etichetta);b.onclick=()=>azione(b);$('temi').append(b);return b};
+  [['hiking','🚶 Piedi','Percorsi a piedi'],['cycling','🚲 Bici','Percorsi in bici'],['mtb','🚵 MTB','Percorsi mountain bike']].forEach(([k,i,n])=>{
+    const segna=b=>{b.classList.toggle('on',temi.includes(k));b.setAttribute('aria-pressed',temi.includes(k))};
+    segna(tasto(i,n,b=>{temi=temi.includes(k)?temi.filter(x=>x!==k):[...temi,k];mem.set('temi',temi.join(','));segna(b);percorsiSegnati()}));
+  });
+  tasto('📋 Elenco','Elenco percorsi in questa zona',()=>percorsiInZona());
+  tasto('⭐','Percorsi preferiti',()=>elencoPercorsiPreferiti()).className='stretto';
+})();
+// descrizione di un percorso: dati e siti, in italiano quando ci sono
+async function schedaPercorso(id,sito,nome){
+  map.closePopup();pannello(nome.replace(/^\S+ /,''));
+  const dove=document.createElement('div'),attesa=document.createElement('p');attesa.textContent='Cerco il sito del percorso…';
+  const link=(box,t,u)=>{const a=document.createElement('a');a.className='b sito';a.href=u;a.target='_blank';a.rel='noopener';a.textContent=t;box.append(a)};
+  voce('🗺 Vedi sulla nostra mappa',()=>mostraSegnato(id,sito,nome));
+  $('pan').append(stella(id,sito,nome,c=>c?'★ Togli dai preferiti':'☆ Aggiungi ai preferiti'));
+  $('pan').append(dove,attesa);
+  const titolo=document.createElement('h4');titolo.textContent='Collegamenti da aprire (non letti dall’app)';$('pan').append(titolo);
+  const fonti=document.createElement('div'),riscontri=[];
+  link($('pan'),'📍 Scheda sul percorso (Waymarked Trails)',`https://${sito}.waymarkedtrails.org/#route?id=${id}`);
+  link($('pan'),'🔎 Cerca descrizioni in italiano (Google)','https://www.google.com/search?hl=it&lr=lang_it&q='+encodeURIComponent(`${sito==='hiking'?'sentiero':'percorso ciclabile'} ${nome.replace(/^\S+ /,'').replace(/ · /,' ')}`));
+  const dedicato=sito==='hiking'?['escursione.it','⛰ Cerca su Escursione.it']:['piste-ciclabili.com','🚴 Cerca su Piste-ciclabili.com'];
+  link($('pan'),dedicato[1],'https://www.google.com/search?hl=it&q='+encodeURIComponent(`site:${dedicato[0]} ${nome.replace(/^\S+ /,'').replace(/ · /,' ')}`));
+  link($('pan'),'🌍 Tracciato su OpenStreetMap',`https://www.openstreetmap.org/relation/${id}`);
+  $('pan').append(fonti);
+  try{
+    const t=(await scarica(`https://api.openstreetmap.org/api/0.6/relation/${id}.json`,12000)).elements[0].tags||{};
+    const utili=['description','description:it','from','to','distance','ascent','cai_scale','operator','website','website:it','url','url:it','contact:website','wikipedia','wikipedia:it','wikidata'].some(k=>t[k]);
+    riscontri.push(utili?'✅ OpenStreetMap: dati del percorso':'➖ OpenStreetMap: nessuna informazione descrittiva');
+    const riga=x=>{const p=document.createElement('p');p.textContent=x;dove.append(p)};
+    const testo=t['description:it']||t.description;if(testo)riga(testo);
+    [['Da',t.from],['A',t.to],['Lunghezza',t.distance&&String(t.distance).replace(/ *km$/i,'')+' km'],['Salita',t.ascent&&String(t.ascent).replace(/ *m$/i,'')+' m'],['Difficoltà CAI',t.cai_scale],['Gestore',t.operator]]
+      .forEach(([k,v])=>{if(v)riga(`${k}: ${v}`)});
+    const indirizzo=u=>{u=String(u||'').split(';')[0].trim();if(/^www\./i.test(u))u='https://'+u;return /^https?:\/\//i.test(u)?u:''};
+    const ufficiale=indirizzo(t['website:it']||t['url:it']||t.website||t.url||t['contact:website']);
+    if(ufficiale)link(dove,'⭐ Sito del percorso',ufficiale);
+    const pagina=(l,v)=>`https://${l}.wikipedia.org/wiki/${encodeURIComponent(v.replace(/ /g,'_'))}`;
+    let wiki=t['wikipedia:it']?['it',t['wikipedia:it'].replace(/^it:/,'')]:null;
+    const m=/^([a-z-]+):(.+)$/.exec(t.wikipedia||'');
+    if(!wiki&&m&&m[1]==='it')wiki=['it',m[2]];
+    if(!wiki&&/^Q\d+$/.test(t.wikidata||'')){
+      try{
+        const d=await scarica(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${t.wikidata}&props=sitelinks&sitefilter=itwiki&format=json&origin=*`,10000);
+        const v=d.entities?.[t.wikidata]?.sitelinks?.itwiki?.title;if(v)wiki=['it',v];
+        riscontri.push(v?'✅ Wikidata: trovata Wikipedia in italiano':'➖ Wikidata: nessuna pagina in italiano');
+      }catch(e){riscontri.push(esito('Wikidata',null))}
+    }
+    if(!wiki&&m)wiki=[m[1],m[2]];
+    if(wiki)link(dove,wiki[0]==='it'?'📖 Wikipedia in italiano':`📖 Wikipedia (${wiki[0]})`,pagina(...wiki));
+    attesa.textContent=ufficiale||wiki?'':'Per questo percorso non è indicato un sito dedicato: usa i link qui sotto.';
+  }catch(e){attesa.textContent='Dati del percorso non disponibili: usa i link qui sotto.';if(!riscontri.length)riscontri.push(esito('OpenStreetMap',null))}
+  mostraFonti(fonti,riscontri);
+}
+// tocco su un percorso segnato: sigla e nome
+let eraAperto=false,richiestaPercorso=0;
+map.on('preclick',()=>eraAperto=popupAperto());
+map.on('click',async e=>{
+  if(!topo||nav!==null||eraAperto)return;
+  const raggio=Math.round(Math.max(25,Math.min(200,map.distance(map.containerPointToLatLng([0,0]),map.containerPointToLatLng([24,0])))));
+  const box=document.createElement('div');box.textContent='Cerco il percorso…';
+  const fumetto=L.popup({maxHeight:200,minWidth:180}).setLatLng(e.latlng).setContent(box).openOn(map);
+  try{
+    const la=e.latlng.lat,lo=e.latlng.lng,dLa=raggio/111320,dLo=dLa/Math.cos(la*Math.PI/180);
+    const trovati=await cercaPercorsi(la-dLa,lo-dLo,la+dLa,lo+dLo);
+    if(!fumetto.isOpen())return;
+    box.textContent=trovati.length?'':'Nessun percorso segnato in questo punto: tocca sopra la linea colorata.';
+    vociPercorsi(box,trovati.slice(0,8));
+  }catch(x){box.textContent='Ricerca non riuscita ('+x.message+'). Riprova tra un minuto.'}
+  fumetto.update();
+});
+function sceltaModo(dove){
+  const riga=document.createElement('div');riga.className='modi';
+  Object.entries(MODI).forEach(([k,n])=>{
+    const b=document.createElement('button');b.type='button';b.textContent=n;b.classList.toggle('on',k===modo);
+    b.onclick=()=>{modo=k;mem.set('modo',k);[...riga.children].forEach(x=>x.classList.toggle('on',x===b))};
+    riga.append(b);
+  });
+  dove.append(riga);
+}
+// tieni premuto sulla mappa: destinazione anche senza indirizzo (sentieri, cime, parchi)
+const leggi=k=>{try{const v=JSON.parse(mem.get(k));return Array.isArray(v)?v:[]}catch(e){return []}};
+let storia=leggi('storia'),preferiti=leggi('preferiti');
+const uguale=(x,y)=>x.a[0].toFixed(4)===y.a[0].toFixed(4)&&x.a[1].toFixed(4)===y.a[1].toFixed(4);
+function salvaLuoghi(){mem.set('storia',JSON.stringify(storia));mem.set('preferiti',JSON.stringify(preferiti))}
+function ricorda(a,n){const v={a,n};storia=[v,...storia.filter(x=>!uguale(x,v))].slice(0,30);salvaLuoghi()}
+function elencoLuoghi(box){
+  box.replaceChildren();
+  const titolo=t=>{const h=document.createElement('h4');h.textContent=t;box.append(h)};
+  const tasto=(dove,t,nome,azione)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('aria-label',nome);b.onclick=azione;dove.append(b)};
+  function riga(v,pref){
+    const d=document.createElement('div');d.className='voceluogo';box.append(d);
+    const noto=preferiti.find(x=>uguale(x,v));
+    tasto(d,(noto||v).n,'Vai',()=>percorso(v.a,(noto||v).n));
+    tasto(d,noto?'★':'☆',noto?'Togli dai preferiti':'Aggiungi ai preferiti',()=>{
+      if(noto){if(pref&&!confirm('Togliere dai preferiti?'))return;preferiti=preferiti.filter(x=>x!==noto)}
+      else preferiti.push({a:v.a,n:v.n});
+      salvaLuoghi();elencoLuoghi(box);
+    });
+    if(pref)tasto(d,'✏️','Rinomina',()=>{const n=prompt('Nome del preferito',v.n);if(n&&n.trim()){v.n=n.trim();salvaLuoghi();elencoLuoghi(box)}});
+    else tasto(d,'🗑','Elimina',()=>{storia=storia.filter(x=>x!==v);salvaLuoghi();elencoLuoghi(box)});
+  }
+  if(preferiti.length){titolo('⭐ Preferiti');preferiti.forEach(v=>riga(v,true))}
+  if(storia.length){
+    titolo('🕘 Cronologia');storia.forEach(v=>riga(v,false));
+    tasto(box,'Svuota cronologia','Svuota cronologia',()=>{if(confirm('Cancellare tutta la cronologia?')){storia=[];salvaLuoghi();elencoLuoghi(box)}});
+  }
+}
+map.on('contextmenu',e=>{
+  if(!pos||nav!==null)return;
+  const a=[e.latlng.lat,e.latlng.lng];
+  sceltaModo(pannello('Andare nel punto scelto?'));
+  voce('➡️ Calcola percorso',()=>percorso(a,`Punto ${a[0].toFixed(4)}, ${a[1].toFixed(4)}`));
+});
+$('naviga').onclick=()=>{
+  if(!key){avvisa('Inserisci prima la chiave con 🔑');return}
+  if(!pos){avvisa('Posizione non ancora disponibile');return}
+  const p=pannello('Dove vuoi andare?');
+  sceltaModo(p);
+  const aiuto=document.createElement('p');aiuto.textContent='Senza indirizzo (sentiero, cima, parco): chiudi e tieni premuto sul punto della mappa.';
+  const f=document.createElement('form'),i=document.createElement('input'),ris=document.createElement('div');
+  i.type='search';i.enterKeyHint='search';i.placeholder='Indirizzo o luogo';
+  const cerca=document.createElement('button');cerca.type='submit';cerca.textContent='🔍 Cerca';
+  f.append(i,cerca);
+  const salvati=document.createElement('div');
+  p.append(f,aiuto,ris,salvati);elencoLuoghi(salvati);
+  voce('📋 Percorsi in questa zona',percorsiInZona);
+  voce('⭐ Percorsi preferiti',elencoPercorsiPreferiti);
+  voce('🔤 Significato delle sigle',sigle);
+  voce('🌍 Siti utili per bici e a piedi',sitiUtili);
+  f.onsubmit=async e=>{
+    e.preventDefault();if(!i.value.trim())return;
+    i.blur();
+    ris.textContent='Cerco…';
+    try{
+      const res=await fetch(`https://api.tomtom.com/search/2/search/${encodeURIComponent(i.value.trim())}.json?key=${encodeURIComponent(key)}&lat=${pos[0]}&lon=${pos[1]}&limit=6&language=it-IT`);
+      if(!res.ok)throw new Error(res.status);
+      const trovati=(await res.json()).results||[];
+      ris.replaceChildren();
+      if(trovati.length)ris.append('Tocca il risultato giusto:');
+      if(!trovati.length)ris.textContent='Nessun risultato.';
+      trovati.forEach(t=>{
+        const nome=[t.poi?.name,t.address?.freeformAddress].filter(Boolean).join(' · ');
+        const b=document.createElement('button');b.textContent=nome;b.onclick=()=>percorso([t.position.lat,t.position.lon],nome);ris.append(b);
+      });
+    }catch(e){ris.textContent='Ricerca non riuscita ('+e.message+').'}
+  };
+};
+async function percorso(a,nome,alParcheggio){
+  if(!alParcheggio)ricorda(a,nome);
+  $('pan').hidden=true;fermaGuida();segui(false);rotta.clearLayers();giro=null;
+  const box=$('rotta'),t=document.createElement('b'),riga=document.createElement('div');
+  box.replaceChildren(t,riga);box.hidden=false;t.textContent='Calcolo il percorso…';
+  const ll=a[0]+','+a[1];
+  const mz=modo,g={car:'driving',pedestrian:'walking',bicycle:'bicycling'}[mz];
+  const app=[['Mappe',`https://maps.apple.com/?daddr=${ll}&dirflg=${{car:'d',pedestrian:'w',bicycle:'c'}[mz]}`],
+    ['Google',`https://www.google.com/maps/dir/?api=1&destination=${ll}&travelmode=${g}&dir_action=navigate`],
+    [mz==='car'?'Waze':'Waze (auto)',`https://waze.com/ul?ll=${ll}&navigate=yes`]];
+  const altre=document.createElement('div');
+  app.forEach(([n,u])=>{
+    const x=document.createElement('a');x.className='b';x.href=u;x.target='_blank';x.rel='noopener';x.textContent='▶ '+n;altre.append(x);
+  });
+  const passi=document.createElement('button');passi.textContent='📋';passi.hidden=true;
+  const via=document.createElement('button');via.textContent='✕';via.onclick=()=>{fermaGuida();mappaSentieri(false);giro=null;rotta.clearLayers();box.hidden=true;map.invalidateSize()};
+  const parti=document.createElement('button');parti.textContent='🗣 Guida';parti.hidden=true;parti.onclick=avviaGuida;
+  riga.append(parti,passi,via);box.append(altre);map.invalidateSize();
+  L.marker(a,{icon:L.divIcon({className:'ico',html:'🏁',iconSize:[30,30]})}).bindPopup(nome.replace(/[<>&]/g,' ')).addTo(rotta);
+  try{
+    const nuovo=await calcola(a,mz);
+    if(!box.contains(t))return;
+    giro=nuovo;const m=giro.m;
+    mappaSentieri(mz!=='car'&&!alParcheggio);percorsiSegnati();
+    const linea=giro.linea=L.polyline(giro.punti,{color:'#06f',weight:5,opacity:.85}).addTo(rotta);
+    parti.hidden=!giro.ist.length;
+    arricchisci(giro);
+    map.fitBounds(linea.getBounds(),{padding:[30,30]});
+    const arrivo=new Date(Date.now()+m.travelTimeInSeconds*1000).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+    const min=Math.round(m.travelTimeInSeconds/60),durata=min<60?min+' min':Math.floor(min/60)+' h '+(min%60)+' min';
+    const extra=mz==='car'?` (traffico +${Math.round((m.trafficDelayInSeconds||0)/60)})`:m.salita!==undefined?` · salita ${Math.round(m.salita)} m`:'';
+    t.textContent=`${MODI[mz].split(' ')[0]} ${(m.lengthInMeters/1000).toFixed(1)} km · ${durata}${extra} · arrivo ${arrivo}`;
+    if(giro.riserva)avvisa('Percorsi sentieri non disponibili ora: uso quello base, senza sentieri');
+    const ist=giro.ist;
+    passi.hidden=!ist.length;
+    passi.onclick=()=>{pannello('Indicazioni');ist.forEach(x=>{const d=document.createElement('p');d.textContent=`${(x.routeOffsetInMeters/1000).toFixed(1)} km · ${x.message}`;
+      const i=document.createElement('small');i.dataset.i=ist.indexOf(x);i.textContent=x.dove||'';d.append(i);$('pan').append(d)})};
+  }catch(e){t.textContent='Percorso non calcolato ('+e.message+'). Puoi avviare la navigazione:'}
+}
+// guida dentro l'app
+let nav=null,fuori=0,ultimoRicalcolo=0,detti=new Set(),acceso0=false;
+let muto=mem.get('muto')==='1';
+$('muto').textContent=muto?'🔇':'🔊';
+$('muto').onclick=()=>{muto=!muto;mem.set('muto',muto?'1':'');$('muto').textContent=muto?'🔇':'🔊';if(muto&&window.speechSynthesis)speechSynthesis.cancel();else parla('Voce attiva')};
+function parla(t){
+  if(muto||!window.speechSynthesis)return;
+  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='it-IT';speechSynthesis.speak(u);
+}
+// distanza dal percorso e metri gia' fatti: cerca prima vicino all'ultimo tratto
+function aggancia(p){
+  const k=Math.cos(p[0]*Math.PI/180)*111320,xy=q=>[(q[1]-p[1])*k,(q[0]-p[0])*111320];
+  function cerca(da,al){
+    let m={d:Infinity};
+    for(let i=da;i<al;i++){
+      const A=xy(giro.punti[i]),B=xy(giro.punti[i+1]),dx=B[0]-A[0],dy=B[1]-A[1];
+      const t=Math.max(0,Math.min(1,-(A[0]*dx+A[1]*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(A[0]+t*dx,A[1]+t*dy);
+      if(d<m.d)m={d,i,fatti:giro.cum[i]+t*(giro.cum[i+1]-giro.cum[i])};
+    }
+    return m;
+  }
+  const n=giro.punti.length-1;
+  let m=cerca(Math.max(0,giro.i-5),Math.min(n,giro.i+80));
+  if(m.d>60)m=cerca(0,n);
+  return m;
+}
+const metri=d=>d>=1000?(d/1000).toFixed(1)+' km':Math.max(10,Math.round(d/10)*10)+' metri';
+const freccia=x=>/ROUNDABOUT/.test(x)?'🔄':/ARRIVE/.test(x)?'🏁':/LEFT/.test(x)?'⬅️':/RIGHT/.test(x)?'➡️':/UTURN|U_TURN/.test(x)?'↩️':'⬆️';
+async function avanza(c){
+  if(nav===null||!giro)return;
+  const p=[c.latitude,c.longitude],m=aggancia(p),totale=giro.cum[giro.cum.length-1];
+  const [arr,largo,primo,ultimo_]={car:[40,60,400,60],bicycle:[25,45,150,30],pedestrian:[20,35,80,20]}[giro.modo];
+  if(map.distance(p,giro.a)<arr||(m.d<arr&&totale-m.fatti<arr*.75)){parla('Sei arrivato a destinazione');fermaGuida();avvisa('🏁 Sei arrivato');return}
+  if(m.d>Math.max(largo,c.accuracy||0)){
+    if(++fuori>=3&&Date.now()-ultimoRicalcolo>20000){
+      ultimoRicalcolo=Date.now();$('cosa').textContent='Ricalcolo…';parla('Ricalcolo il percorso');
+      const vecchio=giro;
+      try{
+        const nuovo=await calcola(vecchio.a,vecchio.modo);
+        if(nav===null||giro!==vecchio)return;
+        rotta.removeLayer(vecchio.linea);giro=nuovo;arricchisci(giro);
+        giro.linea=L.polyline(giro.punti,{color:'#06f',weight:5,opacity:.85}).addTo(rotta);detti.clear();fuori=0;
+      }catch(e){$('cosa').textContent='Ricalcolo non riuscito, riprovo'}
+    }
+    return;
+  }
+  fuori=0;giro.i=m.i;
+  const n=giro.ist.findIndex(x=>x.routeOffsetInMeters>m.fatti+10&&x.maneuver!=='DEPART');
+  const x=giro.ist[n]||giro.ist[giro.ist.length-1],d=Math.max(0,x.routeOffsetInMeters-m.fatti);
+  $('freccia').textContent=freccia(x.maneuver||'');$('quanto').textContent=metri(d);$('cosa').textContent=x.message;const prima=[...giro.ist].reverse().find(v=>v!==x&&v.routeOffsetInMeters<=m.fatti+10);
+  $('dove').textContent=[prima?.dove&&'Ora: '+prima.dove,x.dove&&'Poi: '+x.dove].filter(Boolean).join('\n');
+  const detto=x.message+(x.via&&!x.message.includes(x.via.split(' · ')[0])?', '+x.via.replace(' · ',', '):!x.via&&x.tipo?', '+x.tipo:'');
+  if(d<ultimo_){if(!detti.has('v'+n)){detti.add('v'+n);detti.add('l'+n);parla(detto)}}
+  else if(d<primo&&!detti.has('l'+n)){detti.add('l'+n);parla(`Tra ${metri(d)}, ${detto}`)}
+}
+async function avviaGuida(){
+  if(!giro||!navigator.geolocation||nav!==null)return;
+  parla('Avvio la guida');
+  let ok=true;
+  try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)ok=await DeviceOrientationEvent.requestPermission()==='granted'}catch(e){ok=false}
+  if(!giro||nav!==null)return;
+  window.removeEventListener('deviceorientation',bussola);
+  if(ok)window.addEventListener('deviceorientation',bussola);
+  fuori=0;detti.clear();giro.i=0;map.closePopup();
+  document.body.classList.add('inguida');$('guidabox').hidden=false;
+  $('freccia').textContent='⬆️';$('quanto').textContent='';$('cosa').textContent='Attendo il GPS…';$('dove').textContent='';
+  acceso0=vuoleAcceso;vuoleAcceso=true;schermo();
+  marcia=true;angolo=null;document.querySelector('[aria-label="Orientamento mappa"]').textContent='🧭';
+  map.invalidateSize();map.setView(pos,17);segui(true);
+  nav=navigator.geolocation.watchPosition(g=>{posiziona(g);orienta(g.coords);vicinoVelox();avanza(g.coords)},errPos,opzPos);
+}
+function fermaGuida(){
+  if(nav===null)return;
+  navigator.geolocation.clearWatch(nav);nav=null;
+  document.body.classList.remove('inguida');$('guidabox').hidden=true;
+  vuoleAcceso=acceso0;schermo();
+  marcia=false;window.removeEventListener('deviceorientation',bussola);ruota(0);document.querySelector('[aria-label="Orientamento mappa"]').textContent='N';
+  segui(false);map.invalidateSize();
+}
+$('stop').onclick=()=>{if(window.speechSynthesis)speechSynthesis.cancel();fermaGuida()};
+// parcheggio di auto e bici
+const MEZZI={auto:['🚗','Auto'],bici:['🚲','Bici']};
+let park={};
+try{park=JSON.parse(mem.get('park'))||{}}catch(e){}
+const segniPark=L.layerGroup().addTo(map);
+function quando(v){return new Date(v.t).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}
+function disegnaPark(){
+  segniPark.clearLayers();
+  Object.entries(park).forEach(([k,v])=>{
+    const d=document.createElement('div');d.textContent=`🅿️ ${MEZZI[k][1]} · ${quando(v)}${v.nota?' · '+v.nota:''}`;
+    L.marker(v.a,{icon:L.divIcon({className:'park '+k,html:'P'+MEZZI[k][0],iconSize:[48,38]}),zIndexOffset:1000}).bindPopup(d).addTo(segniPark);
+  });
+  $('parcheggio').classList.toggle('on',Object.keys(park).length>0);
+}
+function salvaPark(){mem.set('park',JSON.stringify(park));disegnaPark()}
+function memorizza(k){
+  if(!navigator.geolocation){avvisa('GPS non disponibile');return}
+  $('pan').hidden=true;avvisa('Rilevo la posizione…');
+  navigator.geolocation.getCurrentPosition(g=>{
+    posiziona(g);
+    const nota=prompt('Nota facoltativa (piano, via, posto)','');
+    park[k]={a:pos,t:Date.now(),nota:(nota||'').trim(),acc:Math.round(g.coords.accuracy||0)};
+    salvaPark();map.setView(pos,17);
+    avvisa(`${MEZZI[k][0]} Parcheggio salvato${park[k].acc?' (precisione ±'+park[k].acc+' m)':''}`);
+  },()=>avvisa('Posizione non disponibile: parcheggio non salvato'),{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+}
+$('parcheggio').onclick=()=>{
+  pannello('Parcheggio');
+  Object.entries(MEZZI).forEach(([k,[icona,nome]])=>{
+    const v=park[k],h=document.createElement('h4');h.textContent=`${icona} ${nome}`;$('pan').append(h);
+    if(v){
+      const p=document.createElement('div');
+      p.textContent=`Salvato il ${quando(v)}${pos?' · a '+metri(map.distance(pos,v.a))+' in linea d’aria':''}${v.nota?' · '+v.nota:''}`;$('pan').append(p);
+      voce('🚶 Portami lì',()=>{
+        if(!pos){avvisa('Posizione non ancora disponibile');return}
+        const prima=modo;modo='pedestrian';percorso(v.a,`Parcheggio ${nome}`,true);modo=prima;
+      });
+      voce('🗺 Mostra sulla mappa',()=>{$('pan').hidden=true;segui(false);map.setView(v.a,17)});
+      voce('📤 Condividi',()=>invia(`${nome} parcheggiata qui`,`https://maps.apple.com/?ll=${v.a[0]},${v.a[1]}&q=${encodeURIComponent('Parcheggio '+nome)}`));
+      voce('🗑 Cancella',()=>{if(confirm(`Cancellare il parcheggio ${nome}?`)){delete park[k];salvaPark();$('parcheggio').onclick()}});
+    }
+    voce(v?'📍 Sostituisci con la posizione attuale':'📍 Salva la posizione attuale',()=>{if(!v||confirm('Sostituire il parcheggio salvato?'))memorizza(k)});
+  });
+};
+disegnaPark();
+// autovelox fissi da OpenStreetMap
+const radar=L.layerGroup().addTo(map);
+let vedi=false,elencoVelox=[],centroVelox=null,audio=null,avvisati=new Set();
+async function caricaVelox(){
+  if(!vedi||!pos)return;
+  centroVelox=pos;
+  const q=`[out:json][timeout:20];node["highway"="speed_camera"](around:${(+$('raggio').value)*1000},${pos[0]},${pos[1]});out;`;
+  try{
+    const res=await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q));
+    if(!res.ok)throw new Error(res.status);
+    elencoVelox=(await res.json()).elements||[];
+    if(!vedi)return;
+    radar.clearLayers();
+    elencoVelox.forEach(v=>{
+      const lim=String(v.tags?.maxspeed||'').replace(/[<>&]/g,'');
+      L.marker([v.lat,v.lon],{icon:L.divIcon({className:'ico',html:'📷',iconSize:[28,28]})}).bindPopup('📷 Autovelox fisso'+(lim?' · limite '+lim:'')).addTo(radar);
+    });
+    avvisa(`${elencoVelox.length} autovelox fissi in mappa (dati OpenStreetMap, non completi)`);
+  }catch(e){centroVelox=null;avvisa('Autovelox non disponibili, riprova tra poco')}
+}
+function suona(){
+  if(!audio)return;
+  const o=audio.createOscillator();o.frequency.value=880;o.connect(audio.destination);o.start();o.stop(audio.currentTime+.4);
+}
+function vicinoVelox(){
+  if(!vedi||!pos)return;
+  if(centroVelox&&dist(centroVelox,pos)>(+$('raggio').value)/2)caricaVelox();
+  elencoVelox.forEach(v=>{
+    const d=dist(pos,[v.lat,v.lon]);
+    if(d<.5&&!avvisati.has(v.id)){avvisati.add(v.id);avvisa(`📷 Autovelox a ${Math.round(d*1000)} m`);suona()}
+    else if(d>1)avvisati.delete(v.id);
+  });
+}
+function accendiVelox(on){
+  vedi=on;$('velox').classList.toggle('on',on);mem.set('velox',on?'1':'');
+  if(on)caricaVelox();else{radar.clearLayers();elencoVelox=[];centroVelox=null}
+}
+$('velox').onclick=()=>{
+  try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}
+  accendiVelox(!vedi);
+};
+$('velox').classList.toggle('on',mem.get('velox')==='1');vedi=mem.get('velox')==='1';
+// sfondo
+$('sfondo').value=mem.get('sfondo')||'chiaro';
+document.body.dataset.sf=$('sfondo').value;
+$('sfondo').onchange=()=>{document.body.dataset.sf=$('sfondo').value;mem.set('sfondo',$('sfondo').value)};
+// guida
+function guidaApp(){
+  pannello('Guida · v'+VERSIONE);
+  $('pan').append($('guida-testo').content.cloneNode(true));
+  $('pan').scrollTop=0;
+}
+// esporta e importa luoghi, percorsi, parcheggi e impostazioni
+const IMPOSTAZIONI={raggio:/^(5|10|20|40)$/,sfondo:/^(chiaro|scuro|blu|verde|tramonto)$/,modo:/^(car|pedestrian|bicycle)$/,temi:/^((hiking|cycling|mtb)(,|$))*$/,segui:/^1?$/,acceso:/^1?$/,muto:/^1?$/,velox:/^1?$/};
+const punto=a=>Array.isArray(a)&&a.length===2&&a.every(Number.isFinite)&&Math.abs(a[0])<=90&&Math.abs(a[1])<=180;
+const valeLuogo=v=>v&&punto(v.a)&&typeof v.n==='string';
+const valeSosta=v=>v&&punto(v.a)&&Number.isFinite(v.t);
+function pacchetto(conChiave){
+  const dati={preferiti,storia,percorsi:percorsiPref,park,impostazioni:{}};
+  Object.keys(IMPOSTAZIONI).forEach(k=>{const v=mem.get(k);if(v!==null)dati.impostazioni[k]=v});
+  if(conChiave&&key)dati.chiave=key;
+  return {app:'traffico',formato:1,versione:VERSIONE,data:new Date().toISOString(),dati};
+}
+async function esporta(conChiave){
+  const nome=`traffico-${new Date().toLocaleDateString('sv-SE')}${conChiave?'-con-chiave':''}.json`;
+  const file=new File([JSON.stringify(pacchetto(conChiave),null,1)],nome,{type:'application/json'});
+  $('pan').hidden=true;
+  try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file]});return}}
+  catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=nome;document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000);avvisa('File salvato: '+nome);
+}
+// le voci importate si aggiungono a quelle presenti; impostazioni e parcheggi vengono sostituiti
+function importa(testo){
+  const f=JSON.parse(testo),d=f?.dati;
+  if(f?.app!=='traffico'||!d||typeof d!=='object')throw new Error('non è un file dell’app Traffico');
+  const lista=(v,ok)=>Array.isArray(v)?v.filter(ok):[];
+  const unisci=(vecchi,nuovi,pari)=>[...vecchi,...nuovi.filter((x,i)=>!vecchi.some(y=>pari(x,y))&&nuovi.findIndex(y=>pari(x,y))===i)];
+  preferiti=unisci(preferiti,lista(d.preferiti,valeLuogo).map(v=>({a:v.a,n:v.n})),uguale);
+  storia=unisci(storia,lista(d.storia,valeLuogo).map(v=>({a:v.a,n:v.n})),uguale).slice(0,30);
+  percorsiPref=unisci(percorsiPref,lista(d.percorsi,valePercorso).map(v=>({id:v.id,sito:v.sito,nome:v.nome})),(x,y)=>x.id===y.id);
+  salvaLuoghi();mem.set('percorsi',JSON.stringify(percorsiPref));
+  ['auto','bici'].forEach(k=>{const v=d.park?.[k];if(valeSosta(v))park[k]={a:v.a,t:v.t,nota:String(v.nota||''),acc:+v.acc||0}});
+  salvaPark();
+  Object.entries(IMPOSTAZIONI).forEach(([k,re])=>{const v=d.impostazioni?.[k];if(typeof v==='string'&&re.test(v))mem.set(k,v)});
+  if(typeof d.chiave==='string'&&/^[A-Za-z0-9_-]{10,80}$/.test(d.chiave))mem.set('ttkey',d.chiave);
+}
+function scegliFile(){
+  const i=document.createElement('input');i.type='file';i.accept='.json,application/json';
+  i.onchange=async()=>{
+    const f=i.files[0];if(!f)return;
+    try{
+      if(f.size>5e6)throw new Error('file troppo grande');
+      const t=await f.text();
+      if(!confirm('Importare? Preferiti e cronologia si aggiungono; impostazioni e parcheggi presenti nel file sostituiscono i tuoi.'))return;
+      importa(t);alert('Importazione completata. L’app si riavvia.');location.reload();
+    }catch(e){avvisa('Importazione non riuscita: '+(e instanceof SyntaxError?'file non valido':e.message))}
+  };
+  i.hidden=true;$('pan').append(i);i.click();
+}
+$('altro').onclick=()=>{
+  pannello('Guida e dati');
+  voce('📖 Guida',guidaApp);
+  voce('⭐ Percorsi preferiti',elencoPercorsiPreferiti);
+  voce('🌍 Siti utili per bici e a piedi',sitiUtili);
+  voce('🔤 Significato delle sigle',sigle);
+  const h=document.createElement('h4');h.textContent='💾 I tuoi dati (file JSON)';$('pan').append(h);
+  voce('📤 Esporta (senza chiave TomTom)',()=>esporta(false));
+  voce('🔐 Esporta con la chiave (non condividerlo)',()=>esporta(true));
+  voce('📥 Importa da file',scegliFile);
+};
+// versione e aggiornamento automatico
+$('ver').textContent='v'+VERSIONE;
+async function controllaVersione(){
+  try{
+    const {v}=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();
+    const q=new URLSearchParams(location.search);
+    if(v&&v!==VERSIONE&&q.get('v')!==v){q.set('v',v);location.replace('?'+q)}
+  }catch(e){}
+}
+controllaVersione();
+setInterval(()=>{if(!document.hidden)controllaVersione()},600000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){controllaVersione();schermo()}});
+$('agg').onclick=()=>localizza(true);
+$('chiave').onclick=chiedi;
+$('raggio').onchange=()=>{mem.set('raggio',$('raggio').value);carica();caricaVelox()};
+setInterval(()=>{if(!document.hidden&&Date.now()-ultimo>=300000)localizza()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-ultimo>=300000)localizza()});
+// mappa ricevuta da un link condiviso
+let condivisa=null;
+{const q=new URLSearchParams(location.search),la=parseFloat(q.get('lat')),lo=parseFloat(q.get('lon'));
+if(isFinite(la)&&isFinite(lo))condivisa=[la,lo,Math.min(19,Math.max(3,parseInt(q.get('z'))||13))]}
+function mostraCondivisa(){
+  if(!condivisa)return;
+  map.setView([condivisa[0],condivisa[1]],condivisa[2]);
+  L.circleMarker([condivisa[0],condivisa[1]],{radius:7,color:'#80f'}).addTo(map);
+  condivisa=null;
+}
+const daLink=!!condivisa;
+if(daLink)map.setView([condivisa[0],condivisa[1]],condivisa[2]);
+localizza(true);
+if(mem.get('segui')&&!daLink)segui(true);
+schermo();
+</script>
+</body>
+</html>
