@@ -43,7 +43,7 @@ option{color:#111}
 .ctl{width:42px;height:42px;padding:0;font-size:19px;background:#fff!important;color:#111!important;border:2px solid #0003!important;display:block}
 body.esteso #bar,body.esteso #filtri,body.esteso #opz,body.esteso #lista{display:none}
 body.esteso #map{flex:1;height:auto}
-#legenda{margin-bottom:20px;background:#ffffffdd;color:#111;font-size:11px;padding:3px 6px;border-radius:6px}
+#legenda{margin-bottom:28px;background:#ffffffdd;color:#111;font-size:11px;padding:3px 6px;border-radius:6px}
 #legenda i{display:inline-block;width:14px;height:5px;margin:0 3px 1px 7px;border-radius:2px}
 #legenda i:first-child{margin-left:0}
 #map{height:50%}
@@ -81,16 +81,17 @@ body.inguida #map{flex:1;height:auto}
 .vp{display:flex;gap:6px;align-items:stretch;margin:6px 0;min-width:200px}
 .vp button{flex:1;text-align:left;white-space:normal;height:auto;line-height:18px;padding:7px;font-size:13px;background:#f4f4f4!important;color:#111!important;border:1px solid #ccc!important}
 #pan .vp button{margin:0;width:auto}
-.vp a.b{flex:0 0 40px;display:flex!important;align-items:center;justify-content:center;background:#f4f4f4;color:#111;border-radius:8px;border:1px solid #ccc;margin:0!important;padding:0!important}
+.vp button.info{flex:0 0 40px;text-align:center;padding:0}#pan .vp button.info{width:40px}
 #segnato{display:flex;gap:6px;align-items:center;padding:4px 8px;font-size:13px}
-#segnato span{flex:1}#segnato button{flex:0 0 74px;height:30px;line-height:16px;font-size:13px}
+#segnato span{flex:1}#segnato button{flex:0 0 auto;padding:0 9px;height:30px;line-height:16px;font-size:13px}
 body.inguida #segnato{display:none}
 .park{background:#7b1fa2;color:#fff;border:3px solid #fff;border-radius:9px;box-shadow:0 0 0 2px #7b1fa2,0 2px 6px #0008;font:bold 16px/32px -apple-system,sans-serif;text-align:center;white-space:nowrap}
 .park.bici{background:#00796b;box-shadow:0 0 0 2px #00796b,0 2px 6px #0008}
-#temi{display:flex;gap:4px;margin-bottom:20px}
-#temi[hidden]{display:none}
-#temi button{width:44px;height:38px;padding:0;font-size:18px;background:#fff;color:#111;border:2px solid #0003;opacity:.45}
-#temi button.on,#temi button.elenco{opacity:1;border-color:#06f}
+#temi{display:flex;gap:6px;padding:5px 8px 0}
+#temi button{height:36px;line-height:18px;padding:0 2px;font-size:13px;white-space:nowrap}
+#temi button.on{background:#06f;border-color:#06f;color:#fff}
+body.inguida #temi{display:none}
+.leaflet-control-attribution{font-size:9px;line-height:12px}
 </style>
 </head>
 <body>
@@ -122,6 +123,7 @@ body.inguida #segnato{display:none}
 </div>
 <div id="guidabox" hidden><span id="freccia"></span><div><b id="quanto"></b><div id="cosa"></div><div id="dove"></div></div><button id="muto" aria-label="Voce">🔊</button><button id="stop">Stop</button></div>
 <div id="map"></div>
+<div id="temi" hidden></div>
 <div id="stato"><span id="msg">Cerco la tua posizione…</span><span id="ver"></span></div>
 <div id="segnato" hidden></div>
 <div id="rotta" hidden></div>
@@ -129,7 +131,7 @@ body.inguida #segnato{display:none}
 <div id="avviso" hidden></div>
 <div id="pan" hidden></div>
 <script>
-const VERSIONE='1.13.0';
+const VERSIONE='1.14.0';
 const $=id=>document.getElementById(id);
 // aperta dall'icona in Home: iOS sfoca la fascia in alto
 if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.body.classList.add('app');
@@ -146,8 +148,9 @@ const segnati=Object.fromEntries(['hiking','cycling','mtb'].map(t=>[t,L.tileLaye
 let temi=(mem.get('temi')??'hiking,cycling,mtb').split(',').filter(Boolean);
 function percorsiSegnati(){
   const visti=topo?temi:[];
-  const barra=document.getElementById('temi');if(barra)barra.hidden=!topo;
+  $('temi').hidden=!topo;
   Object.entries(segnati).forEach(([t,l])=>{if(visti.includes(t))l.addTo(map);else map.removeLayer(l)});
+  map.invalidateSize();
 }
 function mappaSentieri(on){
   if(on===topo)return;
@@ -561,7 +564,8 @@ function vociPercorsi(dove,trovati){
     const riga=document.createElement('div');riga.className='vp';
     const mostra=document.createElement('button');mostra.type='button';mostra.textContent=`${icona} ${nome}`;
     mostra.onclick=()=>mostraSegnato(x.id,sito,`${icona} ${nome}`);
-    const a=document.createElement('a');a.className='b';a.href=`https://${sito}.waymarkedtrails.org/#route?id=${x.id}`;a.target='_blank';a.rel='noopener';a.textContent='ℹ️';a.setAttribute('aria-label','Dettagli');
+    const a=document.createElement('button');a.type='button';a.className='info';a.textContent='ℹ️';a.setAttribute('aria-label','Dettagli');
+    a.onclick=ev=>{ev.stopPropagation();schedaPercorso(x.id,sito,`${icona} ${nome}`)};
     riga.append(mostra,a);dove.append(riga);
   });
 }
@@ -607,7 +611,8 @@ async function mostraSegnato(id,sito,nome){
     testo.textContent=`${nome} · circa ${km<10?km.toFixed(1):Math.round(km)} km`;
     const tutto=document.createElement('button');tutto.textContent='🔍 Intero';
     const inquadra=()=>{segui(false);map.fitBounds(linea.getBounds(),{padding:[20,20]})};
-    tutto.onclick=inquadra;box.insertBefore(tutto,chiudi);map.invalidateSize();inquadra();
+    tutto.onclick=inquadra;box.insertBefore(tutto,chiudi);
+    const info=document.createElement('button');info.textContent='ℹ️ Info';info.onclick=()=>schedaPercorso(id,sito,nome);box.insertBefore(info,chiudi);map.invalidateSize();inquadra();
   }catch(e){if(n===sceltoSegnato)testo.textContent=`Tracciato non disponibile (${e.message}). Riprova.`}
 }
 async function percorsiInZona(){
@@ -645,17 +650,48 @@ function sigle(){
   });
 }
 // scelta dei percorsi visibili in mappa
-const barraTemi=L.control({position:'bottomleft'});
-barraTemi.onAdd=()=>{
-  const d=L.DomUtil.create('div');d.id='temi';d.hidden=true;L.DomEvent.disableClickPropagation(d);
-  const tasto=(t,nome,azione)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('aria-label',nome);b.onclick=()=>azione(b);d.append(b);return b};
-  [['hiking','🚶','Percorsi a piedi'],['cycling','🚲','Percorsi in bici'],['mtb','🚵','Percorsi mountain bike']].forEach(([k,i,n])=>{
-    tasto(i,n,b=>{temi=temi.includes(k)?temi.filter(x=>x!==k):[...temi,k];mem.set('temi',temi.join(','));b.classList.toggle('on',temi.includes(k));percorsiSegnati()}).classList.toggle('on',temi.includes(k));
+(()=>{
+  const tasto=(nome,etichetta,azione)=>{const b=document.createElement('button');b.type='button';b.textContent=nome;b.setAttribute('aria-label',etichetta);b.onclick=()=>azione(b);$('temi').append(b);return b};
+  [['hiking','🚶 Piedi','Percorsi a piedi'],['cycling','🚲 Bici','Percorsi in bici'],['mtb','🚵 MTB','Percorsi mountain bike']].forEach(([k,i,n])=>{
+    const segna=b=>{b.classList.toggle('on',temi.includes(k));b.setAttribute('aria-pressed',temi.includes(k))};
+    segna(tasto(i,n,b=>{temi=temi.includes(k)?temi.filter(x=>x!==k):[...temi,k];mem.set('temi',temi.join(','));segna(b);percorsiSegnati()}));
   });
-  tasto('📋','Elenco percorsi in questa zona',()=>percorsiInZona()).className='elenco';
-  return d;
-};
-barraTemi.addTo(map);
+  tasto('📋 Elenco','Elenco percorsi in questa zona',()=>percorsiInZona());
+})();
+// descrizione di un percorso: dati e siti, in italiano quando ci sono
+async function schedaPercorso(id,sito,nome){
+  map.closePopup();pannello(nome.replace(/^\S+ /,''));
+  const dove=document.createElement('div'),attesa=document.createElement('p');attesa.textContent='Cerco il sito del percorso…';
+  const link=(box,t,u)=>{const a=document.createElement('a');a.className='b sito';a.href=u;a.target='_blank';a.rel='noopener';a.textContent=t;box.append(a)};
+  voce('🗺 Vedi sulla nostra mappa',()=>mostraSegnato(id,sito,nome));
+  $('pan').append(dove,attesa);
+  link($('pan'),'📍 Scheda sul percorso (Waymarked Trails)',`https://${sito}.waymarkedtrails.org/#route?id=${id}`);
+  link($('pan'),'🔎 Cerca descrizioni in italiano (Google)','https://www.google.com/search?hl=it&lr=lang_it&q='+encodeURIComponent(`${sito==='hiking'?'sentiero':'percorso ciclabile'} ${nome.replace(/^\S+ /,'').replace(/ · /,' ')}`));
+  link($('pan'),'🌍 Tracciato su OpenStreetMap',`https://www.openstreetmap.org/relation/${id}`);
+  try{
+    const t=(await scarica(`https://api.openstreetmap.org/api/0.6/relation/${id}.json`,12000)).elements[0].tags||{};
+    const riga=x=>{const p=document.createElement('p');p.textContent=x;dove.append(p)};
+    const testo=t['description:it']||t.description;if(testo)riga(testo);
+    [['Da',t.from],['A',t.to],['Lunghezza',t.distance&&String(t.distance).replace(/ *km$/i,'')+' km'],['Salita',t.ascent&&String(t.ascent).replace(/ *m$/i,'')+' m'],['Difficoltà CAI',t.cai_scale],['Gestore',t.operator]]
+      .forEach(([k,v])=>{if(v)riga(`${k}: ${v}`)});
+    const indirizzo=u=>{u=String(u||'').split(';')[0].trim();if(/^www\./i.test(u))u='https://'+u;return /^https?:\/\//i.test(u)?u:''};
+    const ufficiale=indirizzo(t['website:it']||t['url:it']||t.website||t.url||t['contact:website']);
+    if(ufficiale)link(dove,'⭐ Sito del percorso',ufficiale);
+    const pagina=(l,v)=>`https://${l}.wikipedia.org/wiki/${encodeURIComponent(v.replace(/ /g,'_'))}`;
+    let wiki=t['wikipedia:it']?['it',t['wikipedia:it'].replace(/^it:/,'')]:null;
+    const m=/^([a-z-]+):(.+)$/.exec(t.wikipedia||'');
+    if(!wiki&&m&&m[1]==='it')wiki=['it',m[2]];
+    if(!wiki&&/^Q\d+$/.test(t.wikidata||'')){
+      try{
+        const d=await scarica(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${t.wikidata}&props=sitelinks&sitefilter=itwiki&format=json&origin=*`,10000);
+        const v=d.entities?.[t.wikidata]?.sitelinks?.itwiki?.title;if(v)wiki=['it',v];
+      }catch(e){}
+    }
+    if(!wiki&&m)wiki=[m[1],m[2]];
+    if(wiki)link(dove,wiki[0]==='it'?'📖 Wikipedia in italiano':`📖 Wikipedia (${wiki[0]})`,pagina(...wiki));
+    attesa.textContent=ufficiale||wiki?'':'Per questo percorso non è indicato un sito dedicato: usa i link qui sotto.';
+  }catch(e){attesa.textContent='Dati del percorso non disponibili: usa i link qui sotto.'}
+}
 // tocco su un percorso segnato: sigla e nome
 let eraAperto=false,richiestaPercorso=0;
 map.on('preclick',()=>eraAperto=popupAperto());
