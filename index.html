@@ -115,7 +115,7 @@ body.inguida #map{flex:1;height:auto}
 <div id="avviso" hidden></div>
 <div id="pan" hidden></div>
 <script>
-const VERSIONE='1.10.0';
+const VERSIONE='1.11.0';
 const $=id=>document.getElementById(id);
 // aperta dall'icona in Home: iOS sfoca la fascia in alto
 if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.body.classList.add('app');
@@ -456,29 +456,72 @@ function sitiUtili(){
    ['🥾 Geoportale Lombardia (catasto sentieri)','https://www.geoportale.regione.lombardia.it/']
   ].forEach(([n,u])=>{const a=document.createElement('a');a.className='b sito';a.href=u;a.target='_blank';a.rel='noopener';a.textContent=n;$('pan').append(a)});
 }
+// dati OpenStreetMap: prova piu' server, con tempo massimo
+async function overpass(q){
+  let errore;
+  for(const server of ['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter']){
+    const stop=new AbortController(),t=setTimeout(()=>stop.abort(),12000);
+    try{
+      const res=await fetch(server,{method:'POST',body:new URLSearchParams({data:q}),signal:stop.signal});
+      if(!res.ok)throw new Error('errore '+res.status);
+      const d=await res.json();
+      if(d.remark&&!d.elements?.length)throw new Error('server occupato');
+      return d.elements||[];
+    }catch(e){errore=e.name==='AbortError'?new Error('tempo scaduto'):e}
+    finally{clearTimeout(t)}
+  }
+  throw errore;
+}
+function vociPercorsi(dove,trovati){
+  trovati.forEach(x=>{
+    const t=x.tags||{},sito=t.route==='bicycle'?'cycling':t.route==='mtb'?'mtb':'hiking';
+    const a=document.createElement('a');a.href=`https://${sito}.waymarkedtrails.org/#route?id=${x.id}`;a.target='_blank';a.rel='noopener';
+    if(dove.id==='pan')a.className='b sito';
+    a.textContent=`${{cycling:'🚲',mtb:'🚵',hiking:'🚶'}[sito]} ${t.ref?t.ref+' · ':''}${t.name||[t.from,t.to].filter(Boolean).join(' - ')||'senza nome'}`;dove.append(a);
+  });
+}
+async function percorsiInZona(){
+  if(map.getZoom()<12){avvisa('Ingrandisci la mappa e riprova');$('pan').hidden=true;return}
+  const b=map.getBounds(),box=[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].map(v=>v.toFixed(5)).join(',');
+  pannello('Percorsi nella zona visibile');
+  const stato=document.createElement('p');stato.textContent='Cerco… può servire qualche secondo.';$('pan').append(stato);
+  try{
+    const E=await overpass(`[out:json][timeout:20];rel[type~"^(route|superroute)$"][route~"^(hiking|foot|bicycle|mtb)$"](${box});out tags;`);
+    if(!stato.isConnected)return;
+    stato.textContent=E.length?`Percorsi trovati: ${E.length}. Toccane uno per i dettagli.`:'Nessun percorso segnato in questa zona.';
+    vociPercorsi($('pan'),E.sort((x,y)=>String(x.tags?.ref||'~').localeCompare(String(y.tags?.ref||'~'),'it',{numeric:true})).slice(0,80));
+  }catch(e){if(stato.isConnected)stato.textContent='Ricerca non riuscita ('+e.message+'). Riprova tra un minuto.'}
+}
+const SIGLE=[
+ ['Ciclabili',[['EV + numero','EuroVelo, rete europea (EV5 Via Romea Francigena)'],['BI + numero','Bicitalia, rete nazionale proposta da FIAB'],['PCIR + numero','Percorso Ciclabile di Interesse Regionale (Lombardia)'],['Altre sigle (es. PL1)','Itinerari locali di Comuni, parchi o province: il nome compare in «Percorsi in questa zona»']]],
+ ['A piedi',[['E1, E5…','Sentieri europei a lunga percorrenza'],['SI','Sentiero Italia CAI'],['AV','Alta Via'],['Solo numero','In genere segnavia del sentiero (CAI o ente locale)']]],
+ ['Difficoltà CAI',[['T','Turistico'],['E','Escursionistico'],['EE','Per escursionisti esperti'],['EEA','Per esperti con attrezzatura']]],
+ ['Difficoltà nelle indicazioni dell’app',[['T1–T6','Scala svizzera: T1 facile, T6 alpinismo difficile (la T non equivale alla T del CAI)']]],
+ ['Strade',[['A','Autostrada'],['SS','Strada statale'],['SR','Strada regionale'],['SP','Strada provinciale'],['SPexSS','Provinciale, un tempo statale'],['SC','Strada comunale']]]
+];
+function sigle(){
+  pannello('Significato delle sigle');
+  SIGLE.forEach(([titolo,voci])=>{
+    const h=document.createElement('h4');h.textContent=titolo;$('pan').append(h);
+    voci.forEach(([k,v])=>{const p=document.createElement('div'),b=document.createElement('b');b.textContent=k+': ';p.append(b,v);$('pan').append(p)});
+  });
+}
 // tocco su un percorso segnato: sigla e nome
 let eraAperto=false,richiestaPercorso=0;
 map.on('preclick',()=>eraAperto=popupAperto());
 map.on('click',async e=>{
   if(!topo||nav!==null||eraAperto)return;
-  const n=++richiestaPercorso,raggio=Math.round(Math.max(15,Math.min(150,map.distance(map.containerPointToLatLng([0,0]),map.containerPointToLatLng([18,0])))));
-  const q=`[out:json][timeout:20];way(around:${raggio},${e.latlng.lat.toFixed(6)},${e.latlng.lng.toFixed(6)})[highway]->.w;rel(bw.w)[route~"^(hiking|foot|bicycle|mtb)$"]->.r;(.r;rel(br.r)[route~"^(hiking|foot|bicycle|mtb)$"];);out tags;`;
-  avvisa('Cerco il percorso…');
+  const raggio=Math.round(Math.max(25,Math.min(200,map.distance(map.containerPointToLatLng([0,0]),map.containerPointToLatLng([24,0])))));
+  const box=document.createElement('div');box.textContent='Cerco il percorso…';
+  const fumetto=L.popup({maxHeight:200,minWidth:180}).setLatLng(e.latlng).setContent(box).openOn(map);
   try{
-    const res=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:q})});
-    if(!res.ok)throw new Error(res.status);
-    const trovati=((await res.json()).elements||[]).filter(x=>x.type==='relation');
-    if(n!==richiestaPercorso||!topo||nav!==null)return;
-    $('avviso').hidden=true;
-    if(!trovati.length){avvisa('Nessun percorso segnato in questo punto');return}
-    const box=document.createElement('div');
-    trovati.slice(0,8).forEach(x=>{
-      const t=x.tags||{},sito=t.route==='bicycle'?'cycling':t.route==='mtb'?'mtb':'hiking';
-      const a=document.createElement('a');a.href=`https://${sito}.waymarkedtrails.org/#route?id=${x.id}`;a.target='_blank';a.rel='noopener';
-      a.textContent=`${{cycling:'🚲',mtb:'🚵',hiking:'🚶'}[sito]} ${t.ref?t.ref+' · ':''}${t.name||'senza nome'}`;box.append(a);
-    });
-    L.popup({maxHeight:200}).setLatLng(e.latlng).setContent(box).openOn(map);
-  }catch(x){avvisa('Informazioni sul percorso non disponibili, riprova')}
+    const E=await overpass(`[out:json][timeout:20];way(around:${raggio},${e.latlng.lat.toFixed(6)},${e.latlng.lng.toFixed(6)})[highway]->.w;rel(bw.w)[route~"^(hiking|foot|bicycle|mtb)$"]->.r;(.r;rel(br.r)[route~"^(hiking|foot|bicycle|mtb)$"];);out tags;`);
+    if(!fumetto.isOpen())return;
+    const trovati=E.filter(x=>x.type==='relation');
+    box.textContent=trovati.length?'':'Nessun percorso segnato in questo punto: tocca sopra la linea colorata.';
+    vociPercorsi(box,trovati.slice(0,8));
+  }catch(x){box.textContent='Ricerca non riuscita ('+x.message+'). Riprova tra un minuto.'}
+  fumetto.update();
 });
 function sceltaModo(dove){
   const riga=document.createElement('div');riga.className='modi';
@@ -535,6 +578,8 @@ $('naviga').onclick=()=>{
   f.append(i,cerca);
   const salvati=document.createElement('div');
   p.append(f,aiuto,ris,salvati);elencoLuoghi(salvati);
+  voce('📋 Percorsi in questa zona',percorsiInZona);
+  voce('🔤 Significato delle sigle',sigle);
   voce('🌍 Siti utili per bici e a piedi',sitiUtili);
   f.onsubmit=async e=>{
     e.preventDefault();if(!i.value.trim())return;
