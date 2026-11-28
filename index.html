@@ -22,12 +22,12 @@ button,select,a.b{flex:1;min-width:0;height:34px;line-height:20px;white-space:no
 #lista{flex:1;overflow:auto;padding:0 10px}
 .i{padding:8px 0;border-bottom:1px solid #eee;font-size:14px;cursor:pointer}
 .i small{color:#666;display:block}
-#bar,#filtri,#opz{display:flex;gap:6px;padding:3px 8px}
-#opz button,#opz select{height:30px;line-height:16px;font-size:13px}
-button.on,#filtri button.on,#opz button.on{background:#06f;border-color:#06f;color:#fff}
+#bar,#filtri{display:flex;gap:6px;padding:3px 8px}
+#chiave{flex:0 0 42px}
+button.on,#filtri button.on{background:#06f;border-color:#06f;color:#fff}
 #map{height:55%}
 #raggio{flex:0 0 78px}
-#bar button,#bar a.b{font-size:13px}
+#bar button{font-size:13px}
 body{background:var(--bg,#fff);color:var(--fg,#111)}
 button,select,a.b{background:var(--btn,#f4f4f4);color:var(--fg,#111);border-color:var(--bd,#ccc)}
 #stato{display:flex;justify-content:space-between;gap:8px;color:var(--sm,#555)}
@@ -41,14 +41,15 @@ option{color:#111}
 .base{filter:grayscale(1) opacity(.75)}
 .ctl.sel{background:#9cf!important}
 .ctl{width:42px;height:42px;padding:0;font-size:19px;background:#fff!important;color:#111!important;border:2px solid #0003!important;display:block}
-body.esteso #bar,body.esteso #filtri,body.esteso #opz,body.esteso #lista{display:none}
+body.esteso #bar,body.esteso #filtri,body.esteso #lista{display:none}
 body.esteso #map{flex:1;height:auto}
 #legenda{margin-bottom:28px;background:#ffffffdd;color:#111;font-size:11px;padding:3px 6px;border-radius:6px}
 #legenda i{display:inline-block;width:14px;height:5px;margin:0 3px 1px 7px;border-radius:2px}
 #legenda i:first-child{margin-left:0}
-#map{height:50%}
+#map{height:calc(50% + 36px)}
 #azioni{display:flex;gap:6px;padding:3px 8px}
-#azioni button{height:30px;line-height:16px;font-size:13px}
+#azioni button{height:30px;line-height:16px;font-size:13px;padding-left:0;padding-right:0}
+#azioni button#condividi{flex:1.25}
 #azioni button.on{background:#06f;border-color:#06f;color:#fff}
 body.esteso #azioni{display:none}
 #pan{position:fixed;inset:0;z-index:2000;background:#fff;color:#111;padding:calc(env(safe-area-inset-top) + 10px) 12px 12px;overflow:auto}
@@ -60,14 +61,15 @@ body.esteso #azioni{display:none}
 #avviso{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 56px);z-index:1500;background:#111d;color:#fff;padding:10px;border-radius:10px;font-size:15px;text-align:center;pointer-events:none}
 [hidden]{display:none!important}
 body.app{padding-top:calc(env(safe-area-inset-top) + 40px)}
-body.app #map{height:46%}
+body.app #map{height:calc(46% + 36px)}
 body.app.esteso #map,body.app.inguida #map{height:auto}
 body.app #avviso{top:calc(env(safe-area-inset-top) + 96px)}
 #guidabox{background:#0a3d91;color:#fff;padding:8px 10px;display:flex;gap:10px;align-items:center}
 #guidabox span{font-size:30px}#guidabox div{flex:1;font-size:15px}#guidabox b{font-size:20px;display:block}
 #pan .modi{display:flex;gap:6px}#pan .modi button.on{background:#06f;color:#fff}
+#pan .sfondi{flex-wrap:wrap}#pan .sfondi button{flex:1 0 30%;width:auto;margin:3px 0}
 #guidabox button{flex:0 0 52px;background:#fff;color:#111}
-body.inguida #bar,body.inguida #filtri,body.inguida #opz,body.inguida #azioni,body.inguida #lista,body.inguida #rotta{display:none}
+body.inguida #bar,body.inguida #filtri,body.inguida #azioni,body.inguida #lista,body.inguida #rotta{display:none}
 body.inguida #map{flex:1;height:auto}
 #pan .voceluogo{display:flex;gap:6px;align-items:stretch}
 #pan .voceluogo button{width:46px;flex:0 0 46px;margin:3px 0;padding:6px 0}
@@ -101,22 +103,16 @@ body.inguida #temi{display:none}
 <div id="bar">
 <button id="agg" aria-label="Aggiorna">🔄</button>
 <select id="raggio"><option value="5">5 km</option><option value="10" selected>10 km</option><option value="20">20 km</option><option value="40">40 km</option></select>
-<a class="b" id="waze" target="_blank" rel="noopener">Waze</a>
-<a class="b" id="gmaps" target="_blank" rel="noopener">Google</a>
-<a class="b" id="amaps" target="_blank" rel="noopener">Mappe</a>
-<button id="chiave" style="flex:0 0 42px">🔑</button>
-</div>
-<div id="opz">
 <button id="segui">📍 Segui</button>
 <button id="acceso">💡 Schermo</button>
-<select id="sfondo" aria-label="Sfondo"><option value="chiaro">🎨 Chiaro</option><option value="scuro">🎨 Scuro</option><option value="blu">🎨 Blu</option><option value="verde">🎨 Verde</option><option value="tramonto">🎨 Tramonto</option></select>
+<button id="chiave" aria-label="Chiave TomTom" hidden>🔑</button>
 </div>
 <div id="azioni">
 <button id="naviga">🧭 Naviga</button>
 <button id="condividi">📤 Condividi</button>
 <button id="velox">📷 Velox</button>
 <button id="parcheggio">🅿️ Park</button>
-<button id="altro" aria-label="Guida e dati">☰</button>
+<button id="altro" aria-label="Menu">☰</button>
 </div>
 <div id="filtri">
 <button data-f="" class="on">Tutti</button>
@@ -134,9 +130,9 @@ body.inguida #temi{display:none}
 <div id="lista"></div>
 <div id="avviso" hidden></div>
 <div id="pan" hidden></div>
-<template id="guida-testo"><div id="guida"><details open><summary>🚀 Primi passi</summary><ul><li>Tocca <b>🔑</b> e incolla la tua chiave TomTom: resta solo sul telefono.</li><li>Autorizza la posizione. Aggiungi l’app alla schermata Home da Safari: Condividi → Aggiungi alla schermata Home.</li><li>L’app si aggiorna da sola; la versione è scritta sotto la mappa.</li></ul></details><details><summary>🚗 Traffico</summary><ul><li><b>🔄</b> aggiorna e torna sulla tua posizione; il menu <b>km</b> sceglie il raggio.</li><li><b>Tutti, Code, Incidenti, Lavori, Chiusure</b> filtrano le segnalazioni, calcolate attorno alla tua posizione. Tocca una riga per vederla in mappa.</li><li>Colori delle strade: verde scorrevole, arancio rallentato, rosso coda.</li><li><b>Waze, Google, Mappe</b> aprono le altre app. <b>📷 Velox</b> mostra gli autovelox fissi (dati non completi).</li></ul></details><details><summary>🗺 Mappa</summary><ul><li><b>📍 Segui</b> tiene la mappa su di te; si spegne se la trascini.</li><li><b>💡 Schermo</b> tiene acceso il display. <b>🎨</b> cambia sfondo.</li><li><b>⛶</b> estende la mappa; <b>N / 🧭</b> nord in alto oppure mappa orientata verso dove vai.</li><li><b>📤 Condividi</b> invia posizione o mappa; la chiave non viene inviata.</li></ul></details><details><summary>🧭 Navigazione</summary><ul><li><b>🧭 Naviga</b>: scegli Auto, A piedi o Bici, scrivi la destinazione, tocca <b>🔍 Cerca</b> e poi il risultato.</li><li>Senza indirizzo (sentiero, cima, parco): tieni premuto sul punto della mappa.</li><li>Sotto il percorso calcolato, <b>▶ Mappe, Google, Waze</b> avviano la navigazione in quell’app, che ricalcola la strada a modo suo. Waze guida solo in auto; in bici controlla in Mappe che sia scelta la bicicletta.</li><li><b>🗣 Guida</b> avvia le indicazioni vocali; <b>🔊</b> toglie la voce, <b>Stop</b> termina. <b>📋</b> mostra tutte le indicazioni.</li><li>Cronologia e preferiti dei luoghi sono sotto la ricerca: ☆ aggiunge, ✏️ rinomina, 🗑 elimina.</li></ul></details><details><summary>🏔 Percorsi a piedi e in bici</summary><ul><li><b>🏔</b> mostra la mappa dei sentieri. Sotto la mappa: <b>🚶 Piedi, 🚲 Bici, 🚵 MTB</b> (blu = visibile).</li><li><b>📋 Elenco</b>: <b>📍 Attorno a me</b> elenca i percorsi vicini (entro i km scelti, massimo 10), anche quelli lunghi come EV5, con la distanza da te, dal più vicino; funziona a qualsiasi zoom. <b>🗺 Zona inquadrata</b> elenca quelli sulla mappa. Puoi anche toccare una linea colorata.</li><li>Tocca il nome per disegnare il percorso: <b>🔍 Intero</b> adatta la mappa per vederlo tutto (non avvia la navigazione); <b>↩ Torna</b> ripristina la vista di prima; <b>✕</b> lo toglie.</li><li><b>☆</b> salva tra i preferiti; <b>⭐</b> li elenca divisi per tipo. Il tracciato dei preferiti, se non troppo grande, resta sul telefono e si apre subito.</li><li>In fondo a <b>Elenco</b> e scheda, <b>Fonti consultate</b>: ✅ ha risposto con dati, ➖ nessun risultato, ❌ non risponde. I <b>collegamenti da aprire</b> e i <b>Siti utili</b> sono solo collegamenti: l’app non cerca al loro interno.</li><li><b>ℹ️</b> apre la scheda con i siti che descrivono il percorso. Non tutti i percorsi hanno un sito dedicato.</li></ul></details><details><summary>🅿️ Parcheggio</summary><ul><li><b>🅿️ Park</b> salva dove hai lasciato auto (viola) o bici (verde), con una nota.</li><li>Da lì puoi farti guidare, vederlo in mappa, condividerlo o cancellarlo.</li></ul></details><details><summary>💾 Esporta e importa</summary><ul><li>Nel menu <b>☰</b>: <b>📤 Esporta</b> crea un file JSON con preferiti, cronologia, percorsi preferiti, parcheggi e impostazioni.</li><li>La chiave TomTom è inclusa solo con <b>🔐 Esporta con la chiave</b>: non inviare quel file ad altri.</li><li><b>📥 Importa</b> aggiunge preferiti e cronologia (massimo 30 voci di cronologia) e sostituisce impostazioni e parcheggi presenti nel file.</li><li>Fai un’esportazione ogni tanto: se cancelli i dati di Safari o l’app, ciò che è salvato si perde.</li></ul></details><details><summary>❓ Se qualcosa non va</summary><ul><li>Dati non disponibili: i servizi gratuiti a volte sono lenti o occupati; riprova dopo un minuto.</li><li>Limite gratuito raggiunto: TomTom ha una quota; riprende alla scadenza del periodo.</li><li>Posizione assente: controlla il permesso in Impostazioni → Privacy → Localizzazione.</li></ul></details></div></template>
+<template id="guida-testo"><div id="guida"><details open><summary>🚀 Primi passi</summary><ul><li>Tocca <b>🔑</b> (compare in alto finché manca; poi è in <b>☰ → ⚙️ Impostazioni</b>) e incolla la tua chiave TomTom: resta solo sul telefono.</li><li>Autorizza la posizione. Aggiungi l’app alla schermata Home da Safari: Condividi → Aggiungi alla schermata Home.</li><li>L’app si aggiorna da sola; la versione è scritta sotto la mappa.</li></ul></details><details><summary>🚗 Traffico</summary><ul><li><b>🔄</b> aggiorna e torna sulla tua posizione; il menu <b>km</b> sceglie il raggio.</li><li><b>Tutti, Code, Incidenti, Lavori, Chiusure</b> filtrano le segnalazioni, calcolate attorno alla tua posizione. Tocca una riga per vederla in mappa.</li><li>Colori delle strade: verde scorrevole, arancio rallentato, rosso coda.</li><li><b>☰ → 🚗 Apri questa zona in…</b> mostra in Waze, Google o Mappe il punto che stai guardando; per navigare usa <b>🧭 Naviga</b>. <b>📷 Velox</b> mostra gli autovelox fissi (dati non completi).</li></ul></details><details><summary>🗺 Mappa</summary><ul><li><b>📍 Segui</b> tiene la mappa su di te; si spegne se la trascini.</li><li><b>💡 Schermo</b> tiene acceso il display. Lo sfondo si cambia in <b>☰ → ⚙️ Impostazioni</b>.</li><li><b>⛶</b> estende la mappa; <b>N / 🧭</b> nord in alto oppure mappa orientata verso dove vai.</li><li><b>📤 Condividi</b> invia posizione o mappa; la chiave non viene inviata.</li></ul></details><details><summary>🧭 Navigazione</summary><ul><li><b>🧭 Naviga</b>: scegli Auto, A piedi o Bici, scrivi la destinazione, tocca <b>🔍 Cerca</b> e poi il risultato.</li><li>Senza indirizzo (sentiero, cima, parco): tieni premuto sul punto della mappa.</li><li>Sotto il percorso calcolato, <b>▶ Mappe, Google, Waze</b> avviano la navigazione in quell’app, che ricalcola la strada a modo suo. Waze guida solo in auto; in bici controlla in Mappe che sia scelta la bicicletta.</li><li><b>🗣 Guida</b> avvia le indicazioni vocali; <b>🔊</b> toglie la voce, <b>Stop</b> termina. <b>📋</b> mostra tutte le indicazioni.</li><li>Cronologia e preferiti dei luoghi sono sotto la ricerca: ☆ aggiunge, ✏️ rinomina, 🗑 elimina.</li></ul></details><details><summary>🏔 Percorsi a piedi e in bici</summary><ul><li><b>🏔</b> mostra la mappa dei sentieri. Sotto la mappa: <b>🚶 Piedi, 🚲 Bici, 🚵 MTB</b> (blu = visibile).</li><li><b>📋 Elenco</b>: <b>📍 Attorno a me</b> elenca i percorsi vicini (entro i km scelti, massimo 10), anche quelli lunghi come EV5, con la distanza da te, dal più vicino; funziona a qualsiasi zoom. <b>🗺 Zona inquadrata</b> elenca quelli sulla mappa. Puoi anche toccare una linea colorata.</li><li>Tocca il nome per disegnare il percorso: <b>🔍 Intero</b> adatta la mappa per vederlo tutto (non avvia la navigazione); <b>↩ Torna</b> ripristina la vista di prima; <b>✕</b> lo toglie.</li><li><b>☆</b> salva tra i preferiti; <b>⭐</b> li elenca divisi per tipo. Il tracciato dei preferiti, se non troppo grande, resta sul telefono e si apre subito.</li><li>In fondo a <b>Elenco</b> e scheda, <b>Fonti consultate</b>: ✅ ha risposto con dati, ➖ nessun risultato, ❌ non risponde. I <b>collegamenti da aprire</b> e i <b>Siti utili</b> sono solo collegamenti: l’app non cerca al loro interno.</li><li><b>ℹ️</b> apre la scheda con i siti che descrivono il percorso. Non tutti i percorsi hanno un sito dedicato.</li></ul></details><details><summary>🅿️ Parcheggio</summary><ul><li><b>🅿️ Park</b> salva dove hai lasciato auto (viola) o bici (verde), con una nota.</li><li>Da lì puoi farti guidare, vederlo in mappa, condividerlo o cancellarlo.</li></ul></details><details><summary>💾 Esporta e importa</summary><ul><li>Nel menu <b>☰</b>: <b>📤 Esporta</b> crea un file JSON con preferiti, cronologia, percorsi preferiti, parcheggi e impostazioni.</li><li>La chiave TomTom è inclusa solo con <b>🔐 Esporta con la chiave</b>: non inviare quel file ad altri.</li><li><b>📥 Importa</b> aggiunge preferiti e cronologia (massimo 30 voci di cronologia) e sostituisce impostazioni e parcheggi presenti nel file.</li><li>Fai un’esportazione ogni tanto: se cancelli i dati di Safari o l’app, ciò che è salvato si perde.</li></ul></details><details><summary>❓ Se qualcosa non va</summary><ul><li>Dati non disponibili: i servizi gratuiti a volte sono lenti o occupati; riprova dopo un minuto.</li><li>Limite gratuito raggiunto: TomTom ha una quota; riprende alla scadenza del periodo.</li><li>Posizione assente: controlla il permesso in Impostazioni → Privacy → Localizzazione.</li></ul></details></div></template>
 <script>
-const VERSIONE='1.19.0';
+const VERSIONE='1.20.0';
 const $=id=>document.getElementById(id);
 // aperta dall'icona in Home: iOS sfoca la fascia in alto
 if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.body.classList.add('app');
@@ -173,7 +169,7 @@ function strato(){
 function chiedi(){
   const k=prompt('Incolla la API key TomTom',key);
   if(k===null)return;
-  key=k.trim();mem.set('ttkey',key);if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();strato();carica();
+  key=k.trim();mem.set('ttkey',key);$('chiave').hidden=!!key;if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();strato();carica();
 }
 const TIPI={1:'💥 Incidente',2:'🌫️ Nebbia',3:'⚠️ Pericolo',4:'🌧️ Pioggia',5:'🧊 Ghiaccio',6:'🚗 Coda',7:'↔️ Corsia chiusa',8:'⛔ Strada chiusa',9:'🚧 Lavori',10:'💨 Vento',11:'🌊 Allagamento',14:'🛠️ Veicolo in panne'};
 function dist(a,b){return map.distance(a,b)/1000}
@@ -246,10 +242,6 @@ document.querySelectorAll('#filtri button').forEach(b=>b.onclick=()=>{
 function posiziona(g){
   pos=[g.coords.latitude,g.coords.longitude];
   if(io)io.setLatLng(pos);else io=L.circleMarker(pos,{radius:8,color:'#06f',fillOpacity:1}).addTo(map);
-  const ll=pos[0]+','+pos[1];
-  $('waze').href=`https://waze.com/ul?ll=${ll}&z=13`;
-  $('gmaps').href=`https://www.google.com/maps/@?api=1&map_action=map&center=${ll}&zoom=13&layer=traffic`;
-  $('amaps').href=`https://maps.apple.com/?ll=${ll}&z=13`;
 }
 const errPos=()=>$('msg').textContent='Posizione non autorizzata o non disponibile.';
 const opzPos={enableHighAccuracy:true,timeout:15000};
@@ -892,7 +884,7 @@ map.on('contextmenu',e=>{
   voce('➡️ Calcola percorso',()=>percorso(a,`Punto ${a[0].toFixed(4)}, ${a[1].toFixed(4)}`));
 });
 $('naviga').onclick=()=>{
-  if(!key){avvisa('Inserisci prima la chiave con 🔑');return}
+  if(!key){avvisa('Inserisci prima la chiave: 🔑 oppure ☰ → Impostazioni');return}
   if(!pos){avvisa('Posizione non ancora disponibile');return}
   const p=pannello('Dove vuoi andare?');
   sceltaModo(p);
@@ -1132,9 +1124,31 @@ $('velox').onclick=()=>{
 };
 $('velox').classList.toggle('on',mem.get('velox')==='1');vedi=mem.get('velox')==='1';
 // sfondo
-$('sfondo').value=mem.get('sfondo')||'chiaro';
-document.body.dataset.sf=$('sfondo').value;
-$('sfondo').onchange=()=>{document.body.dataset.sf=$('sfondo').value;mem.set('sfondo',$('sfondo').value)};
+const SFONDI=['chiaro','scuro','blu','verde','tramonto'];
+document.body.dataset.sf=mem.get('sfondo')||'chiaro';
+function impostazioni(){
+  pannello('Impostazioni');
+  const titolo=t=>{const h=document.createElement('h4');h.textContent=t;$('pan').append(h)};
+  titolo('🎨 Sfondo');
+  const s=document.createElement('div');s.className='modi sfondi';
+  SFONDI.forEach(k=>{
+    const b=document.createElement('button');b.type='button';b.textContent=k[0].toUpperCase()+k.slice(1);b.classList.toggle('on',k===document.body.dataset.sf);
+    b.onclick=()=>{document.body.dataset.sf=k;mem.set('sfondo',k);[...s.children].forEach(x=>x.classList.toggle('on',x===b))};s.append(b);
+  });
+  $('pan').append(s);
+  titolo('🔑 Chiave TomTom');
+  const p=document.createElement('p');p.textContent=key?'Chiave inserita: resta solo su questo telefono.':'Chiave non inserita.';$('pan').append(p);
+  voce(key?'Cambia chiave':'Inserisci chiave',()=>{chiedi();impostazioni()});
+}
+function altreApp(){
+  const c=map.getCenter(),ll=c.lat.toFixed(5)+','+c.lng.toFixed(5),z=Math.min(19,Math.max(3,Math.round(map.getZoom())));
+  pannello('Apri questa zona in…');
+  [['Waze',`https://waze.com/ul?ll=${ll}&z=${z}`],
+   ['Google Maps (traffico)',`https://www.google.com/maps/@?api=1&map_action=map&center=${ll}&zoom=${z}&layer=traffic`],
+   ['Mappe di Apple',`https://maps.apple.com/?ll=${ll}&z=${z}`]
+  ].forEach(([n,u])=>{const a=document.createElement('a');a.className='b sito';a.href=u;a.target='_blank';a.rel='noopener';a.textContent='▶ '+n;$('pan').append(a)});
+}
+$('chiave').hidden=!!key;
 // guida
 function guidaApp(){
   pannello('Guida · v'+VERSIONE);
@@ -1190,8 +1204,10 @@ function scegliFile(){
   i.hidden=true;$('pan').append(i);i.click();
 }
 $('altro').onclick=()=>{
-  pannello('Guida e dati');
+  pannello('Menu');
   voce('📖 Guida',guidaApp);
+  voce('🚗 Apri questa zona in Waze, Google, Mappe',altreApp);
+  voce('⚙️ Impostazioni (sfondo, chiave)',impostazioni);
   voce('⭐ Percorsi preferiti',elencoPercorsiPreferiti);
   voce('🌍 Siti utili per bici e a piedi',sitiUtili);
   voce('🔤 Significato delle sigle',sigle);
