@@ -73,7 +73,11 @@ svg.fr{width:100%;height:1em;fill:currentColor;vertical-align:middle}#freccia sv
 body.inguida #avviso{top:auto;bottom:calc(env(safe-area-inset-bottom) + 110px)}
 body.inguida #stato{display:none}
 #viaggio{padding:2px 8px}#alt,#riga{display:flex;gap:8px;align-items:center}#alt{background:#e8f5e9;color:#111;border:2px solid #2e7d32;border-radius:8px;padding:4px 8px;margin-bottom:3px;font-size:14px}
-#alttesto,#dati{flex:1}#dati{font-size:15px;font-weight:700;text-align:center}#viaggio button{flex:0 0 auto;height:30px;line-height:16px;padding:0 10px;font-size:13px}#usa{background:#2e7d32;color:#fff}#riga.chiusa{justify-content:flex-end}
+#alttesto,#dati{flex:1}#dati{font-size:15px;font-weight:700;text-align:center}#viaggio button{flex:0 0 auto;height:30px;line-height:16px;padding:0 10px;font-size:13px}#vedi{background:#2e7d32;color:#fff}#riga.chiusa{justify-content:flex-end}
+body.car1 #testi,body.car1 #dati,body.car1 #velocita,body.car1 #alttesto{zoom:1.2}body.car2 #testi,body.car2 #dati,body.car2 #velocita,body.car2 #alttesto{zoom:1.4}
+body.inguida:has(#devia:not([hidden])) #avviso{bottom:auto;top:calc(env(safe-area-inset-top) + 190px)}
+#devia{display:flex;flex-direction:column;gap:4px;padding:4px 8px;max-height:46%;min-height:0}#deviatesta{display:flex;justify-content:space-between;align-items:center;font-size:14px}#deviatesta button{flex:0 0 44px;height:30px;line-height:16px}
+#mini{flex:0 0 190px;border-radius:8px}#deviaelenco{overflow:auto;font-size:14px}#deviaelenco button{display:block;width:100%;height:auto;white-space:normal;text-align:left;padding:7px 9px;margin:3px 0;border-left-width:8px}
 .mia div{width:44px;height:44px}.mia svg{width:44px;height:44px;filter:drop-shadow(0 1px 3px #0009)}
 #pan .modi{display:flex;gap:6px}#pan .modi button.on{background:#06f;color:#fff}
 #pan .sfondi{flex-wrap:wrap}#pan .sfondi button{flex:1 0 30%;width:auto;margin:3px 0}
@@ -84,9 +88,11 @@ body.inguida #temi,body.inguida #mezzi,body.inguida .ctl[aria-label="Estendi map
 #guidabox{padding:6px 8px;gap:4px 8px}#guidabox #freccia{flex-basis:40px;line-height:40px;font-size:30px}#guidabox #freccia svg.fr{height:40px}
 #guidabox #quanto{font-size:21px;line-height:24px}#cosa{line-height:18px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #dove,#dopo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:18px}#guidabox #dopo svg.fr{width:16px;height:16px}
-#guidabox{align-items:flex-start;transition:background-color .3s}#guidabox.vicino{background:#ffd600;color:#111}#guidabox.subito{background:#ff8f00;color:#111}#guidabox:is(.vicino,.subito) #velocita.oltre{background:#111;color:#ffd600;border-radius:6px;padding:2px 5px}#limite{box-shadow:0 0 0 2px #fff}#sin,#destra{display:flex;flex-direction:column;align-items:center;gap:4px}#sin{flex:0 0 40px}#destra{flex:0 0 52px}
+#guidabox{align-items:flex-start;transition:background-color .3s}#guidabox.vicino{background:#ffd600;color:#111}#guidabox.subito{background:#ff8f00;color:#111}#guidabox:is(.vicino,.subito) #velocita.oltre{background:#111;color:#ffd600;border-radius:6px;padding:2px 5px}#limite{box-shadow:0 0 0 2px #fff}
+#guidabox #velocita.oltre.rosso{background:#d50000;color:#fff;width:52px;height:52px;box-sizing:border-box;justify-content:center;border:2px solid #fff;border-radius:50%;padding:0}#sin,#destra{display:flex;flex-direction:column;align-items:center;gap:4px}#sin{flex:0 0 40px}#destra{flex:0 0 52px}
 #guidabox button{flex:0 0 30px;width:52px;height:30px;padding:0;background:#fff;color:#111}
 #velocita{display:flex;flex-direction:column;align-items:center;line-height:1}#velocita small{font-size:11px}#kmh{font-size:26px}#velocita.oltre{color:#ffb300}
+#velocita.lampeggia{animation:lampo .8s steps(1) infinite}@keyframes lampo{50%{opacity:.15}}
 #limite{box-sizing:content-box;width:26px;height:26px;border:5px solid #d32f2f;border-radius:50%;background:#fff;color:#111;font-weight:700;font-size:14px;line-height:26px;text-align:center}#limite[hidden]{display:none}
 #pan .voceluogo{display:flex;gap:6px;align-items:stretch}
 #pan .voceluogo button{width:46px;flex:0 0 46px;margin:3px 0;padding:6px 0}
@@ -145,16 +151,17 @@ body.inguida #temi,body.inguida #mezzi{display:none}
 <div id="map"></div>
 <div id="temi" hidden></div>
 <div id="mezzi" hidden></div>
-<div id="viaggio" hidden><div id="alt" hidden><span id="alttesto"></span><button id="usa">Usa</button><button id="ignora" aria-label="Ignora">✕</button></div><div id="riga"><span id="dati"></span><button id="riepilogo"></button></div></div>
+<div id="devia" hidden><div id="deviatesta"><b>Percorsi alternativi</b><button id="deviachiudi" aria-label="Chiudi">✕</button></div><div id="mini"></div><div id="deviaelenco"></div></div>
+<div id="viaggio" hidden><div id="alt" hidden><span id="alttesto"></span><button id="vedi">🔀 Devia</button><button id="ignora" aria-label="Ignora">✕</button></div><div id="riga"><span id="dati"></span><button id="deviatu">🔀 Devia</button><button id="carattere" aria-label="Dimensione caratteri">A+</button><button id="riepilogo"></button></div></div>
 <div id="stato"><span id="msg">Cerco la tua posizione…</span><span id="ver"></span></div>
 <div id="segnato" hidden></div>
 <div id="rotta" hidden></div>
 <div id="lista"></div>
 <div id="avviso" hidden></div>
 <div id="pan" hidden></div>
-<template id="guida-testo"><div id="guida"><details open><summary>🚀 Primi passi</summary><ul><li><b>Nuova icona</b>: su iPhone compare solo ricreando il collegamento in Home. Prima salva i dati (<b>Esporta</b>): eliminando la vecchia icona chiave, preferiti e impostazioni possono andare persi.</li><li>Tocca <b>🔑</b> (compare in alto finché manca; poi è in <b>☰ → ⚙️ Impostazioni</b>) e incolla la tua chiave TomTom: resta solo sul telefono.</li><li>Autorizza la posizione. Aggiungi l’app alla schermata Home da Safari: Condividi → Aggiungi alla schermata Home.</li><li>L’app si aggiorna da sola; la versione è scritta sotto la mappa.</li></ul></details><details><summary>🚗 Traffico</summary><ul><li><b>🔄</b> aggiorna e torna sulla tua posizione; il menu <b>km</b> sceglie il raggio.</li><li><b>Tutti, Code, Incidenti, Lavori, Chiusure</b> filtrano le segnalazioni, calcolate attorno alla tua posizione. Tocca una riga per vederla in mappa.</li><li>Colori delle strade: verde scorrevole, arancio rallentato, rosso coda. Si vedono sulla mappa del traffico, cioè con <b>🏔</b> spento.</li><li><b>☰ → 🚗 Apri questa zona in…</b> mostra in Waze, Google o Mappe il punto che stai guardando; per navigare usa <b>🧭 Naviga</b>. <b>📷 Velox</b> mostra gli autovelox fissi (dati non completi).</li></ul></details><details><summary>🗺 Mappa</summary><ul><li><b>📍 Segui</b> tiene la mappa su di te; si spegne se la trascini.</li><li><b>💡 Schermo</b> tiene acceso il display. Lo sfondo si cambia in <b>☰ → ⚙️ Impostazioni</b>.</li><li><b>⛶</b> estende la mappa; <b>N / 🧭</b> nord in alto oppure mappa orientata verso dove vai.</li><li><b>📤 Condividi</b> invia posizione o mappa; la chiave non viene inviata.</li></ul></details><details><summary>🧭 Navigazione</summary><ul><li><b>🧭 Naviga</b>: scegli Auto, A piedi o Bici, scrivi la destinazione, tocca <b>🔍 Cerca</b> e poi il risultato.</li><li>Senza indirizzo (sentiero, cima, parco): tieni premuto sul punto della mappa.</li><li>Sotto il percorso calcolato, <b>▶ Mappe, Google, Waze</b> avviano la navigazione in quell’app, che ricalcola la strada a modo suo. Waze compare solo in modalità Auto; in bici controlla in Mappe che sia scelta la bicicletta.</li><li><b>🗣 Guida</b> avvia le indicazioni vocali; <b>🔊</b> toglie la voce, <b>Stop</b> termina. <b>📋</b> mostra tutte le indicazioni.</li><li>Durante la guida in alto (a destra <b>voce</b>, <b>Stop</b> e velocità): freccia e distanza della prossima svolta (e di quella <b>dopo</b>), <b>velocità</b> (GPS), e, in auto, il <b>limite</b> nel cerchio rosso (<b>–</b> se TomTom non lo conosce, per esempio nei parcheggi): il numero della velocità diventa giallo se lo superi. Valgono sempre i cartelli.</li><li>Alle <b>rotonde</b> la freccia le mostra dall’alto: entri dal basso, il tratto spesso è il giro da fare, la punta indica l’uscita e il numero al centro quale contare.</li><li>Il riquadro è <b>blu</b> quando la svolta è lontana, <b>giallo</b> in avvicinamento (circa 25 secondi prima) e <b>arancione</b> quando è il momento (circa 7 secondi). Le distanze crescono con la velocità, anche per la voce; minimi in auto 250 e 60 m, in bici 100 e 30 m, a piedi 50 e 20 m.</li><li>La tua posizione è una <b>punta di freccia rossa</b> rivolta nel verso di marcia. Un <b>tratteggio</b> blu, giallo o arancione segna sulla mappa la strada fino alla prossima manovra.</li><li>In basso: <b>km fatti</b>, km mancanti e <b>ora di arrivo</b>. <b>▾</b> nasconde la riga, <b>▴</b> la riporta.</li><li>Se prendi un’altra strada il percorso viene <b>ricalcolato</b> da solo. In auto, ogni 3 minuti circa l’app aggiorna l’arrivo col traffico; se trova un percorso migliore di almeno 2 minuti lo mostra in viola con una riga in basso: <b>Usa</b> lo adotta, <b>✕</b> lo ignora. Toccalo solo da fermo o fallo fare al passeggero.</li><li>In guida <b>Segui</b> e <b>Velox</b> sono sempre attivi, senza pulsanti: se sposti la mappa torna su di te dopo circa 10 secondi. Gli autovelox (solo fissi, non tutti) sono annunciati entro 500 m. Dopo Stop restano attivi.</li><li>In guida sulla mappa restano lo zoom, <b>N/🧭</b> e <b>🏔</b> (mappa sentieri o traffico). Il tasto mostra la modalità attiva: <b>🧭</b> mappa girata nel verso di marcia (da fermo, verso dove punta il telefono), <b>N</b> nord in alto. Un tocco cambia.</li><li>Cronologia e preferiti dei luoghi sono sotto la ricerca: ☆ aggiunge, ✏️ rinomina, 🗑 elimina.</li></ul></details><details><summary>🏔 Percorsi a piedi e in bici</summary><ul><li><b>🏔</b> mostra la mappa dei sentieri. Sotto la mappa: <b>🚶 Piedi, 🚲 Bici, 🚵 MTB</b> (blu = visibile).</li><li><b>📋 Elenco</b>: <b>📍 Attorno a me</b> elenca i percorsi vicini (entro i km scelti, massimo 10), anche quelli lunghi come EV5, con la distanza da te, dal più vicino; funziona a qualsiasi zoom. <b>🗺 Zona inquadrata</b> elenca quelli sulla mappa. Puoi anche toccare una linea colorata.</li><li>Tocca il nome per disegnare il percorso: <b>🔍 Intero</b> adatta la mappa per vederlo tutto (non avvia la navigazione); <b>↩ Torna</b> ripristina la vista di prima; <b>✕</b> lo toglie.</li><li><b>☆</b> salva tra i preferiti; <b>⭐</b> li elenca divisi per tipo. Il tracciato dei preferiti, se non troppo grande, resta sul telefono e si apre subito.</li><li>In fondo a <b>Elenco</b> e scheda, <b>Fonti consultate</b>: ✅ ha risposto con dati, ➖ nessun risultato, ❌ non risponde. I <b>collegamenti da aprire</b> e i <b>Siti utili</b> sono solo collegamenti: l’app non cerca al loro interno.</li><li><b>ℹ️</b> apre la scheda con i siti che descrivono il percorso. Non tutti i percorsi hanno un sito dedicato.</li></ul></details><details><summary>🚌 Trasporto pubblico</summary><ul><li>Il pulsante <b>🚌</b> sulla mappa mostra la rete dei trasporti; ritoccalo per tornare al traffico.</li><li><b>Tocca una linea o una fermata</b> sulla mappa: fermate vicine, linee in arrivo e linee registrate in quel punto.</li><li><b>📋 Linee</b>: linee che <b>fermano</b> vicino al centro mappa (entro 2 km al massimo), divise per operatore; quelle solo di passaggio non compaiono. Se non ci sono dati, usa quelle registrate in OpenStreetMap. Tocca per percorso e fermate (<b>🔍 Intero</b>, <b>↩ Torna</b>); <b>ℹ️</b> dettagli.</li><li><b>🚏 Fermate</b>: elenco diviso per genere (treni, metro, tram, bus…); nella scheda trovi le <b>prossime partenze</b>, con ritardi quando disponibili.</li><li><b>🧭 Percorso</b>: viaggio con i mezzi da un punto a un altro (partenza, arrivo, ora, e se raggiungi la fermata a piedi, in bici o in auto), con cambi, fermate e disegno sulla mappa. Se a piedi non c’è nulla prova anche l’auto. Anche dalla scheda di una fermata.</li><li><b>☆</b> nelle schede di linee e fermate le salva; <b>⭐</b> le elenca (sono incluse in Esporta e importa).</li><li><b>🌐 Siti</b>: comune, provincia, regione e capoluogo della zona che stai guardando, con le ricerche degli orari; gestori e siti. I siti di altre regioni restano in fondo, richiusi.</li><li>Se la mappa è troppo larga, Linee e Fermate la ingrandiscono da sole. In fondo, <b>Fonti consultate</b> dice chi ha risposto.</li><li>Fonti gratuite (Transitous e OpenStreetMap): possono mancare gestori o linee e a volte non rispondono. Prima di partire controlla il sito del gestore.</li><li>In percorsi, linee e fermate un <b>⚠️</b> ricorda che possono esserci altri mezzi, con il collegamento a Google. <b>Zona di Como</b>: gli orari degli autobus ASF non risultano nell’app (i treni sì). Il pulsante <b>🚌 Rete ASF/FNMA qui vicino</b> mostra linee, percorsi e fermate entro 800 m dai dati aperti invernali 2025-26, <b>senza orari</b>: possono essere cambiati.</li></ul></details><details><summary>🅿️ Parcheggio</summary><ul><li><b>🅿️ Park</b> salva dove hai lasciato auto (viola) o bici (verde), con una nota.</li><li>Da lì puoi farti guidare, vederlo in mappa, condividerlo o cancellarlo.</li></ul></details><details><summary>💾 Esporta e importa</summary><ul><li>Nel menu <b>☰</b>: <b>📤 Esporta</b> crea un file JSON con preferiti, cronologia, percorsi preferiti, parcheggi e impostazioni.</li><li>La chiave TomTom è inclusa solo con <b>🔐 Esporta con la chiave</b>: non inviare quel file ad altri.</li><li><b>📥 Importa</b> aggiunge preferiti e cronologia (massimo 30 voci di cronologia) e sostituisce impostazioni e parcheggi presenti nel file.</li><li>Fai un’esportazione ogni tanto: se cancelli i dati di Safari o l’app, ciò che è salvato si perde.</li></ul></details><details><summary>❓ Se qualcosa non va</summary><ul><li>Dati non disponibili: i servizi gratuiti a volte sono lenti o occupati; riprova dopo un minuto.</li><li>Limite gratuito raggiunto: TomTom ha una quota; riprende alla scadenza del periodo.</li><li>Posizione assente: controlla il permesso in Impostazioni → Privacy → Localizzazione.</li></ul></details><details><summary>ℹ️ Fonti e contatti</summary><ul><li>Orari e percorsi con i mezzi: <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous e le sue fonti</a>. Mappe e linee: © OpenStreetMap.</li><li>Contatti e segnalazioni: <a href="https://github.com/sergio-sfs/traffico/issues" target="_blank" rel="noopener">pagina del progetto su GitHub</a>.</li><li>App non commerciale; codice con <a href="https://github.com/sergio-sfs/traffico/blob/main/LICENSE" target="_blank" rel="noopener">licenza MIT</a>. Mappe e dati restano delle rispettive fonti.</li></ul></details></div></template>
+<template id="guida-testo"><div id="guida"><details open><summary>🚀 Primi passi</summary><ul><li><b>Nuova icona</b>: su iPhone compare solo ricreando il collegamento in Home. Prima salva i dati (<b>Esporta</b>): eliminando la vecchia icona chiave, preferiti e impostazioni possono andare persi.</li><li>Tocca <b>🔑</b> (compare in alto finché manca; poi è in <b>☰ → ⚙️ Impostazioni</b>) e incolla la tua chiave TomTom: resta solo sul telefono.</li><li>Autorizza la posizione. Aggiungi l’app alla schermata Home da Safari: Condividi → Aggiungi alla schermata Home.</li><li>L’app si aggiorna da sola; la versione è scritta sotto la mappa.</li></ul></details><details><summary>🚗 Traffico</summary><ul><li><b>🔄</b> aggiorna e torna sulla tua posizione; il menu <b>km</b> sceglie il raggio.</li><li><b>Tutti, Code, Incidenti, Lavori, Chiusure</b> filtrano le segnalazioni, calcolate attorno alla tua posizione. Tocca una riga per vederla in mappa.</li><li>Colori delle strade: verde scorrevole, arancio rallentato, rosso coda. Si vedono sulla mappa del traffico, cioè con <b>🏔</b> spento.</li><li><b>☰ → 🚗 Apri questa zona in…</b> mostra in Waze, Google o Mappe il punto che stai guardando; per navigare usa <b>🧭 Naviga</b>. <b>📷 Velox</b> mostra gli autovelox fissi (dati non completi).</li></ul></details><details><summary>🗺 Mappa</summary><ul><li><b>📍 Segui</b> tiene la mappa su di te; si spegne se la trascini.</li><li><b>💡 Schermo</b> tiene acceso il display. Lo sfondo si cambia in <b>☰ → ⚙️ Impostazioni</b>.</li><li><b>⛶</b> estende la mappa; <b>N / 🧭</b> nord in alto oppure mappa orientata verso dove vai.</li><li><b>📤 Condividi</b> invia posizione o mappa; la chiave non viene inviata.</li></ul></details><details><summary>🧭 Navigazione</summary><ul><li><b>🧭 Naviga</b>: scegli Auto, A piedi o Bici, scrivi la destinazione, tocca <b>🔍 Cerca</b> e poi il risultato.</li><li>Senza indirizzo (sentiero, cima, parco): tieni premuto sul punto della mappa.</li><li>Sotto il percorso calcolato, <b>▶ Mappe, Google, Waze</b> avviano la navigazione in quell’app, che ricalcola la strada a modo suo. Waze compare solo in modalità Auto; in bici controlla in Mappe che sia scelta la bicicletta.</li><li><b>🗣 Guida</b> avvia le indicazioni vocali; <b>🔊</b> toglie la voce, <b>Stop</b> termina. <b>📋</b> mostra tutte le indicazioni.</li><li>Durante la guida in alto (a destra <b>voce</b>, <b>Stop</b> e velocità): freccia e distanza della prossima svolta (e di quella <b>dopo</b>), <b>velocità</b> (GPS), e, in auto, il <b>limite</b> nel cerchio rosso (<b>–</b> se TomTom non lo conosce, per esempio nei parcheggi): il numero della velocità diventa giallo se lo superi. Valgono sempre i cartelli.</li><li>Alle <b>rotonde</b> la freccia le mostra dall’alto: entri dal basso, il tratto spesso è il giro da fare, la punta indica l’uscita e il numero al centro quale contare.</li><li>Il riquadro è <b>blu</b> quando la svolta è lontana, <b>giallo</b> in avvicinamento (circa 25 secondi prima) e <b>arancione</b> quando è il momento (circa 7 secondi). Le distanze crescono con la velocità, anche per la voce; minimi in auto 250 e 60 m, in bici 100 e 30 m, a piedi 50 e 20 m.</li><li>La tua posizione è una <b>punta di freccia rossa</b> rivolta nel verso di marcia. Un <b>tratteggio</b> blu, giallo o arancione segna sulla mappa la strada fino alla prossima manovra.</li><li>In basso: <b>Km fatti/da fare</b> e ora di arrivo. <b>A+</b> ingrandisce i caratteri (3 misure), <b>▾</b> nasconde la riga, <b>▴</b> la riporta.</li><li><b>🔀 Devia</b> apre in basso la mappa con i percorsi alternativi (blu tratteggiato = attuale, sfondo con il traffico): tocca quello da usare, <b>✕</b> chiude.</li><li>Se prendi un’altra strada il percorso viene <b>ricalcolato</b> da solo. In auto, senza tappe da fare, ogni 3 minuti circa l’app aggiorna l’arrivo col traffico; se trova un percorso migliore di almeno 2 minuti mostra una riga con <b>🔀 Devia</b> per vederlo, <b>✕</b> per ignorarlo. Usa questi tasti solo da fermo o falli usare al passeggero.</li><li><b>Tappe intermedie</b>: in <b>🧭 Naviga</b> tocca <b>➕</b> sui luoghi da attraversare (fino a 5, nell’ordine), poi tocca la destinazione. In guida, da <b>🔀 Devia</b>, puoi saltare la prossima tappa.</li><li>Velocità oltre il limite: <b>gialla</b>; oltre di più di 20 km/h <b>lampeggia</b>; oltre di più di 40 lampeggia in un <b>cerchio rosso</b>.</li><li>All’arrivo la schermata resta aperta con km e tempo: tocca <b>Chiudi</b>.</li><li>In guida <b>Segui</b> e <b>Velox</b> sono sempre attivi, senza pulsanti: se sposti la mappa torna su di te dopo circa 10 secondi. Gli autovelox (solo fissi, non tutti) sono annunciati entro 500 m. Dopo Stop restano attivi.</li><li>In guida sulla mappa restano lo zoom, <b>N/🧭</b> e <b>🏔</b> (mappa sentieri o traffico). Il tasto mostra la modalità attiva: <b>🧭</b> mappa girata nel verso di marcia (da fermo, verso dove punta il telefono), <b>N</b> nord in alto. Un tocco cambia.</li><li>Cronologia e preferiti dei luoghi sono sotto la ricerca: ☆ aggiunge, ✏️ rinomina, 🗑 elimina.</li></ul></details><details><summary>🏔 Percorsi a piedi e in bici</summary><ul><li><b>🏔</b> mostra la mappa dei sentieri. Sotto la mappa: <b>🚶 Piedi, 🚲 Bici, 🚵 MTB</b> (blu = visibile).</li><li><b>📋 Elenco</b>: <b>📍 Attorno a me</b> elenca i percorsi vicini (entro i km scelti, massimo 10), anche quelli lunghi come EV5, con la distanza da te, dal più vicino; funziona a qualsiasi zoom. <b>🗺 Zona inquadrata</b> elenca quelli sulla mappa. Puoi anche toccare una linea colorata.</li><li>Tocca il nome per disegnare il percorso: <b>🔍 Intero</b> adatta la mappa per vederlo tutto (non avvia la navigazione); <b>↩ Torna</b> ripristina la vista di prima; <b>✕</b> lo toglie.</li><li><b>☆</b> salva tra i preferiti; <b>⭐</b> li elenca divisi per tipo. Il tracciato dei preferiti, se non troppo grande, resta sul telefono e si apre subito.</li><li>In fondo a <b>Elenco</b> e scheda, <b>Fonti consultate</b>: ✅ ha risposto con dati, ➖ nessun risultato, ❌ non risponde. I <b>collegamenti da aprire</b> e i <b>Siti utili</b> sono solo collegamenti: l’app non cerca al loro interno.</li><li><b>ℹ️</b> apre la scheda con i siti che descrivono il percorso. Non tutti i percorsi hanno un sito dedicato.</li></ul></details><details><summary>🚌 Trasporto pubblico</summary><ul><li>Il pulsante <b>🚌</b> sulla mappa mostra la rete dei trasporti; ritoccalo per tornare al traffico.</li><li><b>Tocca una linea o una fermata</b> sulla mappa: fermate vicine, linee in arrivo e linee registrate in quel punto.</li><li><b>📋 Linee</b>: linee che <b>fermano</b> vicino al centro mappa (entro 2 km al massimo), divise per operatore; quelle solo di passaggio non compaiono. Se non ci sono dati, usa quelle registrate in OpenStreetMap. Tocca per percorso e fermate (<b>🔍 Intero</b>, <b>↩ Torna</b>); <b>ℹ️</b> dettagli.</li><li><b>🚏 Fermate</b>: elenco diviso per genere (treni, metro, tram, bus…); nella scheda trovi le <b>prossime partenze</b>, con ritardi quando disponibili.</li><li><b>🧭 Percorso</b>: viaggio con i mezzi da un punto a un altro (partenza, arrivo, ora, e se raggiungi la fermata a piedi, in bici o in auto), con cambi, fermate e disegno sulla mappa. Se a piedi non c’è nulla prova anche l’auto. Anche dalla scheda di una fermata.</li><li><b>☆</b> nelle schede di linee e fermate le salva; <b>⭐</b> le elenca (sono incluse in Esporta e importa).</li><li><b>🌐 Siti</b>: comune, provincia, regione e capoluogo della zona che stai guardando, con le ricerche degli orari; gestori e siti. I siti di altre regioni restano in fondo, richiusi.</li><li>Se la mappa è troppo larga, Linee e Fermate la ingrandiscono da sole. In fondo, <b>Fonti consultate</b> dice chi ha risposto.</li><li>Fonti gratuite (Transitous e OpenStreetMap): possono mancare gestori o linee e a volte non rispondono. Prima di partire controlla il sito del gestore.</li><li>In percorsi, linee e fermate un <b>⚠️</b> ricorda che possono esserci altri mezzi, con il collegamento a Google. <b>Zona di Como</b>: gli orari degli autobus ASF non risultano nell’app (i treni sì). Il pulsante <b>🚌 Rete ASF/FNMA qui vicino</b> mostra linee, percorsi e fermate entro 800 m dai dati aperti invernali 2025-26, <b>senza orari</b>: possono essere cambiati.</li></ul></details><details><summary>🅿️ Parcheggio</summary><ul><li><b>🅿️ Park</b> salva dove hai lasciato auto (viola) o bici (verde), con una nota.</li><li>Da lì puoi farti guidare, vederlo in mappa, condividerlo o cancellarlo.</li></ul></details><details><summary>💾 Esporta e importa</summary><ul><li>Nel menu <b>☰</b>: <b>📤 Esporta</b> crea un file JSON con preferiti, cronologia, percorsi preferiti, parcheggi e impostazioni.</li><li>La chiave TomTom è inclusa solo con <b>🔐 Esporta con la chiave</b>: non inviare quel file ad altri.</li><li><b>📥 Importa</b> aggiunge preferiti e cronologia (massimo 30 voci di cronologia) e sostituisce impostazioni e parcheggi presenti nel file.</li><li>Fai un’esportazione ogni tanto: se cancelli i dati di Safari o l’app, ciò che è salvato si perde.</li></ul></details><details><summary>❓ Se qualcosa non va</summary><ul><li>Dati non disponibili: i servizi gratuiti a volte sono lenti o occupati; riprova dopo un minuto.</li><li>Limite gratuito raggiunto: TomTom ha una quota; riprende alla scadenza del periodo.</li><li>Posizione assente: controlla il permesso in Impostazioni → Privacy → Localizzazione.</li></ul></details><details><summary>ℹ️ Fonti e contatti</summary><ul><li>Orari e percorsi con i mezzi: <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous e le sue fonti</a>. Mappe e linee: © OpenStreetMap.</li><li>Contatti e segnalazioni: <a href="https://github.com/sergio-sfs/traffico/issues" target="_blank" rel="noopener">pagina del progetto su GitHub</a>.</li><li>App non commerciale; codice con <a href="https://github.com/sergio-sfs/traffico/blob/main/LICENSE" target="_blank" rel="noopener">licenza MIT</a>. Mappe e dati restano delle rispettive fonti.</li></ul></details></div></template>
 <script>
-const VERSIONE='1.39.0';
+const VERSIONE='1.40.0';
 const $=id=>document.getElementById(id);
 // aperta dall'icona in Home: iOS sfoca la fascia in alto
 if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.body.classList.add('app');
@@ -450,11 +457,11 @@ const MODI={car:'🚗 Auto',pedestrian:'🚶 A piedi',bicycle:'🚲 Bici'};
 function distanze(punti){const c=[0];for(let i=1;i<punti.length;i++)c.push(c[i-1]+map.distance(punti[i-1],punti[i]));return c}
 // piedi e bici: BRouter (sentieri OpenStreetMap, dislivello)
 const SVOLTE={2:['Svolta a sinistra','LEFT'],3:['Piega leggermente a sinistra','BEAR_LEFT'],4:['Svolta stretta a sinistra','SHARP_LEFT'],5:['Svolta a destra','RIGHT'],6:['Piega leggermente a destra','BEAR_RIGHT'],7:['Svolta stretta a destra','SHARP_RIGHT'],8:['Tieni la sinistra','KEEP_LEFT'],9:['Tieni la destra','KEEP_RIGHT'],10:['Torna indietro','UTURN'],11:['Torna indietro','UTURN'],12:['Sei fuori percorso',''],13:['Alla rotonda, uscita','ROUNDABOUT'],14:['Alla rotonda, uscita','ROUNDABOUT']};
-async function sentiero(a,m){
+async function sentiero(a,m,via=[],alt=0){
   const profili=m==='bicycle'?['trekking']:['hiking-mountain','hiking-beta'];
   for(const profilo of profili){
     try{
-      const res=await fetch(`https://brouter.de/brouter?lonlats=${pos[1]},${pos[0]}%7C${a[1]},${a[0]}&profile=${profilo}&alternativeidx=0&format=geojson&timode=2`);
+      const res=await fetch(`https://brouter.de/brouter?lonlats=${[pos,...via.map(t=>t.a),a].map(q=>q[1]+','+q[0]).join('%7C')}&profile=${profilo}&alternativeidx=${alt}&format=geojson&timode=2`);
       if(!res.ok)continue;
       const f=(await res.json()).features[0],P=f.properties,punti=f.geometry.coordinates.map(c=>[c[1],c[0]]),cum=distanze(punti);
       const metriTot=cum[cum.length-1],salita=Math.max(0,+P['filtered ascend']||0);
@@ -471,18 +478,35 @@ async function sentiero(a,m){
         componi(x);
       });
       const sec=m==='bicycle'?(+P['total-time']||metriTot/4.2):metriTot/1000/4.5*3600+salita/600*3600;
-      return {a,modo:m,punti,cum,ist,i:0,m:{lengthInMeters:metriTot,travelTimeInSeconds:sec,salita}};
+      return completa({a,modo:m,punti,cum,ist,i:0,m:{lengthInMeters:metriTot,travelTimeInSeconds:sec,salita}},via);
     }catch(e){}
   }
   return null;
 }
-async function calcola(a,m,verso){
-  if(m!=='car'){const g=await sentiero(a,m);if(g)return g}
-  const res=await fetch(`https://api.tomtom.com/routing/1/calculateRoute/${pos[0]},${pos[1]}:${a[0]},${a[1]}/json?key=${encodeURIComponent(key)}&traffic=true&travelMode=${m}${m==='car'&&Number.isFinite(verso)?'&vehicleHeading='+(Math.round(verso)%360):''}&sectionType=speedLimit&instructionsType=text&language=it-IT`);
-  if(!res.ok)throw new Error(res.status);
-  return leggiRotta((await res.json()).routes[0],a,m);
+function urlAuto(a,m,verso,via){
+  const luoghi=[pos,...via.map(t=>t.a),a].map(q=>q[0]+','+q[1]).join(':');
+  return `https://api.tomtom.com/routing/1/calculateRoute/${luoghi}/json?key=${encodeURIComponent(key)}&traffic=true&travelMode=${m}${m==='car'&&Number.isFinite(verso)?'&vehicleHeading='+(Math.round(verso)%360):''}&sectionType=speedLimit&instructionsType=text&language=it-IT`;
 }
-function leggiRotta(R,a,m){
+async function calcola(a,m,verso,via=[]){
+  if(m!=='car'){const g=await sentiero(a,m,via);if(g)return g}
+  const res=await fetch(urlAuto(a,m,verso,via));
+  if(!res.ok)throw new Error(res.status);
+  return leggiRotta((await res.json()).routes[0],a,m,via);
+}
+// posizione di ogni tappa lungo il percorso, con la relativa indicazione
+function completa(g,via){
+  let da=0;
+  g.tappe=via.map(t=>{
+    let meglio=da,d=Infinity;
+    for(let i=da;i<g.punti.length;i++){const x=map.distance(g.punti[i],t.a);if(x<d){d=x;meglio=i}}
+    da=meglio;return {a:t.a,n:t.n,m:g.cum[meglio]};
+  });
+  g.ist=g.ist.filter(x=>!/WAYPOINT/.test(x.maneuver||''));
+  g.tappe.forEach(t=>g.ist.push({routeOffsetInMeters:t.m,maneuver:'WAYPOINT_REACHED',message:'Tappa: '+t.n}));
+  g.ist.sort((x,y)=>x.routeOffsetInMeters-y.routeOffsetInMeters);
+  return g;
+}
+function leggiRotta(R,a,m,via=[]){
   const punti=R.legs.flatMap(l=>l.points.map(q=>[q.latitude,q.longitude]));
   (R.guidance?.instructions||[]).forEach(x=>{
     const num=(x.roadNumbers||[]).join(', ');
@@ -490,7 +514,7 @@ function leggiRotta(R,a,m){
     x.tipo=tipoDaSigla(num);componi(x);
   });
   const cum=distanze(punti),limiti=(R.sections||[]).filter(x=>x.maxSpeedLimitInKmh).map(x=>({da:cum[x.startPointIndex],a:cum[x.endPointIndex],v:x.maxSpeedLimitInKmh}));
-  return {a,modo:m,riserva:m!=='car',m:R.summary,punti,cum,limiti,ist:R.guidance?.instructions||[],i:0};
+  return completa({a,modo:m,riserva:m!=='car',m:R.summary,punti,cum,limiti,ist:R.guidance?.instructions||[],i:0},via);
 }
 // via, tipo di strada o sentiero e fondo per ogni indicazione (dati OpenStreetMap, una sola richiesta)
 const TIPOVIA={motorway:'autostrada',motorway_link:'raccordo autostradale',trunk:'superstrada',trunk_link:'raccordo',primary:'strada principale',primary_link:'raccordo',secondary:'strada secondaria',secondary_link:'raccordo',tertiary:'strada locale',tertiary_link:'raccordo',unclassified:'strada minore',residential:'strada residenziale',living_street:'zona residenziale',service:'strada di servizio',pedestrian:'zona pedonale',footway:'percorso pedonale',cycleway:'pista ciclabile',path:'sentiero',track:'strada sterrata o carrareccia',steps:'scalinata',bridleway:'mulattiera'};
@@ -1611,6 +1635,22 @@ let storia=leggi('storia'),preferiti=leggi('preferiti');
 const uguale=(x,y)=>x.a[0].toFixed(4)===y.a[0].toFixed(4)&&x.a[1].toFixed(4)===y.a[1].toFixed(4);
 function salvaLuoghi(){mem.set('storia',JSON.stringify(storia));mem.set('preferiti',JSON.stringify(preferiti))}
 function ricorda(a,n){const v={a,n};storia=[v,...storia.filter(x=>!uguale(x,v))].slice(0,30);salvaLuoghi()}
+let tappe=[];
+function aggiungiTappa(a,n){
+  if(tappe.length>=5){avvisa('Al massimo 5 tappe');return}
+  tappe.push({a,n});disegnaTappe();avvisa(`Tappa ${tappe.length} aggiunta: ora scegli la destinazione`);
+}
+function disegnaTappe(){
+  const box=$('tappe');if(!box)return;box.replaceChildren();
+  if(!tappe.length)return;
+  const h=document.createElement('h4');h.textContent='📍 Tappe (nell’ordine)';box.append(h);
+  tappe.forEach((t,i)=>{
+    const d=document.createElement('div');d.className='voceluogo';
+    const n=document.createElement('button');n.type='button';n.textContent=`${i+1}. ${t.n}`;
+    const x=document.createElement('button');x.type='button';x.textContent='✕';x.setAttribute('aria-label','Togli tappa');x.onclick=()=>{tappe.splice(i,1);disegnaTappe()};
+    d.append(n,x);box.append(d);
+  });
+}
 function elencoLuoghi(box){
   box.replaceChildren();
   const titolo=t=>{const h=document.createElement('h4');h.textContent=t;box.append(h)};
@@ -1619,6 +1659,7 @@ function elencoLuoghi(box){
     const d=document.createElement('div');d.className='voceluogo';box.append(d);
     const noto=preferiti.find(x=>uguale(x,v));
     tasto(d,(noto||v).n,'Vai',()=>percorso(v.a,(noto||v).n));
+    tasto(d,'➕','Aggiungi come tappa',()=>aggiungiTappa(v.a,(noto||v).n));
     tasto(d,noto?'★':'☆',noto?'Togli dai preferiti':'Aggiungi ai preferiti',()=>{
       if(noto){if(pref&&!confirm('Togliere dai preferiti?'))return;preferiti=preferiti.filter(x=>x!==noto)}
       else preferiti.push({a:v.a,n:v.n});
@@ -1638,6 +1679,7 @@ map.on('contextmenu',e=>{
   const a=[e.latlng.lat,e.latlng.lng];
   sceltaModo(pannello('Andare nel punto scelto?'));
   voce('➡️ Calcola percorso',()=>percorso(a,`Punto ${a[0].toFixed(4)}, ${a[1].toFixed(4)}`));
+  voce('📍 Aggiungi come tappa',()=>{aggiungiTappa(a,`Punto ${a[0].toFixed(4)}, ${a[1].toFixed(4)}`);$('pan').hidden=true});
 });
 $('naviga').onclick=()=>{
   if(!key){avvisa('Inserisci prima la chiave: 🔑 oppure ☰ → Impostazioni');return}
@@ -1649,8 +1691,9 @@ $('naviga').onclick=()=>{
   i.type='search';i.enterKeyHint='search';i.placeholder='Indirizzo o luogo';
   const cerca=document.createElement('button');cerca.type='submit';cerca.textContent='🔍 Cerca';
   f.append(i,cerca);
-  const salvati=document.createElement('div');
-  p.append(f,aiuto,ris,salvati);elencoLuoghi(salvati);
+  const salvati=document.createElement('div'),scelte=document.createElement('div');scelte.id='tappe';
+  aiuto.textContent+=' Tappe intermedie: tocca ➕ sui luoghi da attraversare, poi tocca la destinazione.';
+  p.append(scelte,f,aiuto,ris,salvati);disegnaTappe();elencoLuoghi(salvati);
   voce('📋 Percorsi in questa zona',percorsiInZona);
   voce('⭐ Percorsi preferiti',elencoPercorsiPreferiti);
   voce('🔤 Significato delle sigle',sigle);
@@ -1668,7 +1711,10 @@ $('naviga').onclick=()=>{
       if(!trovati.length)ris.textContent='Nessun risultato.';
       trovati.forEach(t=>{
         const nome=[t.poi?.name,t.address?.freeformAddress].filter(Boolean).join(' · ');
-        const b=document.createElement('button');b.textContent=nome;b.onclick=()=>percorso([t.position.lat,t.position.lon],nome);ris.append(b);
+        const d=document.createElement('div');d.className='voceluogo';
+        const a=[t.position.lat,t.position.lon],b=document.createElement('button');b.textContent=nome;b.onclick=()=>percorso(a,nome);
+        const piu=document.createElement('button');piu.type='button';piu.textContent='➕';piu.setAttribute('aria-label','Aggiungi come tappa');piu.onclick=()=>aggiungiTappa(a,nome);
+        d.append(b,piu);ris.append(d);
       });
     }catch(e){ris.textContent='Ricerca non riuscita ('+e.message+').'}
   };
@@ -1678,10 +1724,10 @@ async function percorso(a,nome,alParcheggio){
   $('pan').hidden=true;fermaGuida();segui(false);rotta.clearLayers();giro=null;
   const box=$('rotta'),t=document.createElement('b'),riga=document.createElement('div');
   box.replaceChildren(t,riga);box.hidden=false;t.textContent='Calcolo il percorso…';
-  const ll=a[0]+','+a[1];
+  const ll=a[0]+','+a[1],via_=alParcheggio?[]:[...tappe];
   const mz=modo,g={car:'driving',pedestrian:'walking',bicycle:'bicycling'}[mz];
   const app=[['Mappe',`https://maps.apple.com/?daddr=${ll}&dirflg=${{car:'d',pedestrian:'w',bicycle:'c'}[mz]}`],
-    ['Google',`https://www.google.com/maps/dir/?api=1&destination=${ll}&travelmode=${g}&dir_action=navigate`],
+    ['Google',`https://www.google.com/maps/dir/?api=1&destination=${ll}&travelmode=${g}&dir_action=navigate${via_.length?'&waypoints='+encodeURIComponent(via_.map(t=>t.a.join(',')).join('|')):''}`],
     ...mz==='car'?[['Waze',`https://waze.com/ul?ll=${ll}&navigate=yes`]]:[]];
   const altre=document.createElement('div');
   app.forEach(([n,u])=>{
@@ -1693,9 +1739,10 @@ async function percorso(a,nome,alParcheggio){
   riga.append(parti,passi,via);box.append(altre);map.invalidateSize();
   L.marker(a,{icon:L.divIcon({className:'ico',html:'🏁',iconSize:[30,30]})}).bindPopup(nome.replace(/[<>&]/g,' ')).addTo(rotta);
   try{
-    const nuovo=await calcola(a,mz);
+    const nuovo=await calcola(a,mz,undefined,via_);
     if(!box.contains(t))return;
-    giro=nuovo;const m=giro.m;
+    giro=nuovo;giro.nome=nome;if(!alParcheggio)tappe=[];
+    via_.forEach((v,i)=>L.marker(v.a,{icon:L.divIcon({className:'ico',html:'📍',iconSize:[30,30]})}).bindPopup(`Tappa ${i+1}: ${v.n.replace(/[<>&]/g,' ')}`).addTo(rotta));const m=giro.m;
     mappaSentieri(mz!=='car'&&!alParcheggio);percorsiSegnati();
     const linea=giro.linea=L.polyline(giro.punti,{color:'#06f',weight:5,opacity:.85}).addTo(rotta);
     parti.hidden=!giro.ist.length;
@@ -1718,11 +1765,11 @@ function trattoManovra(m,x,grado){
   avvicina_.clearLayers();
   const fine=Math.min(giro.cum[giro.cum.length-1],x.routeOffsetInMeters+60);
   const linea=[puntoA(giro,m.fatti),...giro.punti.filter((q,i)=>giro.cum[i]>m.fatti&&giro.cum[i]<fine),puntoA(giro,fine)];
-  L.polyline(linea,{color:grado?'#111':'#fff',weight:12,opacity:.9,interactive:false}).addTo(avvicina_);
+  L.polyline(linea,{color:grado?'#111':'#4fd8ff',weight:12,opacity:.9,interactive:false}).addTo(avvicina_);
   L.polyline(linea,{color:['#0a3d91','#ffd600','#ff8f00'][grado],weight:8,opacity:1,dashArray:'12 12',lineCap:'butt',interactive:false}).addTo(avvicina_);
 }
 // riga in basso: km fatti, km mancanti, arrivo
-let percorsiM=0,ultimoPunto=null,proposta=null,ultimoControllo=0;
+let arrivato=0,partenza=0,percorsiM=0,ultimoPunto=null,proposta=null,ultimoControllo=0;
 const km=v=>(v/1000).toFixed(1).replace('.',',')+' km';
 function conta(c){
   const p=[c.latitude,c.longitude];
@@ -1733,15 +1780,23 @@ function conta(c){
 function riepiloga(){
   const chiuso=mem.get('riepilogo')==='1';
   $('riepilogo').textContent=chiuso?'▴ km e arrivo':'▾';$('riepilogo').setAttribute('aria-label',chiuso?'Mostra km e arrivo':'Nascondi km e arrivo');
-  $('dati').hidden=chiuso;$('riga').classList.toggle('chiusa',chiuso);
+  $('dati').hidden=$('carattere').hidden=chiuso;$('riga').classList.toggle('chiusa',chiuso);$('deviatu').hidden=arrivato;
   if(!giro)return;
-  const totale=giro.cum[giro.cum.length-1],fatti=giro.fatti||0,resto=Math.max(0,totale-fatti),t=giro.tempo||{sec:giro.m.travelTimeInSeconds,da:0};
-  const sec=t.sec*Math.min(1,resto/Math.max(1,totale-t.da));
-  $('dati').textContent=`Fatti ${km(percorsiM)} · Mancano ${km(resto)} · Arrivo ${new Date(Date.now()+sec*1000).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}`;
+  const totale=giro.cum[giro.cum.length-1],resto=arrivato?0:Math.max(0,totale-(giro.fatti||0));
+  const n=v=>(v/1000).toFixed(1).replace('.',',');
+  $('dati').textContent=`Km ${n(percorsiM)}/${n(resto)} · ${arrivato?'Arrivato':'Arrivo'} ${oraDi(arrivato||Date.now()+rimasti()*1000)}`;
 }
+const oraDi=t=>new Date(t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+function rimasti(){
+  const totale=giro.cum[giro.cum.length-1],t=giro.tempo||{sec:giro.m.travelTimeInSeconds,da:0};
+  return t.sec*Math.min(1,Math.max(0,totale-(giro.fatti||0))/Math.max(1,totale-t.da));
+}
+let caratteri=+mem.get('caratteri')||0;
+function dimensione(){document.body.classList.toggle('car1',caratteri===1);document.body.classList.toggle('car2',caratteri===2)}
+dimensione();
+$('carattere').onclick=()=>{caratteri=(caratteri+1)%3;mem.set('caratteri',String(caratteri));dimensione();map.invalidateSize()};
 $('riepilogo').onclick=()=>{mem.set('riepilogo',mem.get('riepilogo')==='1'?'':'1');riepiloga();map.invalidateSize()};
-const alternativa=L.layerGroup().addTo(map);
-function togliProposta(){proposta=null;alternativa.clearLayers();if(!$('alt').hidden){$('alt').hidden=true;map.invalidateSize()}}
+function togliProposta(){proposta=null;if(!$('alt').hidden){$('alt').hidden=true;map.invalidateSize()}}
 // solo auto: tempo aggiornato col traffico ed eventuale percorso migliore (TomTom)
 async function controllaTraffico(p,m){
   ultimoControllo=Date.now();
@@ -1751,24 +1806,89 @@ async function controllaTraffico(p,m){
       {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({supportingPoints:punti.map(q=>({latitude:q[0],longitude:q[1]}))})});
     if(!res.ok)return;
     const [mio,altro]=(await res.json()).routes||[];
-    if(nav===null||giro!==g||!mio)return;
+    if(nav===null||arrivato||giro!==g||!mio)return;
     g.tempo={sec:mio.summary.travelTimeInSeconds,da:m.fatti};riepiloga();
     const meno=altro?mio.summary.travelTimeInSeconds-altro.summary.travelTimeInSeconds:0;
     if(meno<120){togliProposta();return}
-    const nuovo=leggiRotta(altro,g.a,'car'),diff=altro.summary.lengthInMeters-mio.summary.lengthInMeters,min=Math.round(meno/60);
-    const gia=!!proposta;togliProposta();proposta=nuovo;
-    L.polyline(nuovo.punti,{color:'#7b1fa2',weight:5,opacity:.7,interactive:false}).addTo(alternativa);
-    $('alttesto').textContent=`🔀 Percorso migliore (viola): ${min} min in meno, ${diff<0?'−':'+'}${km(Math.abs(diff))}`;$('alt').hidden=false;map.invalidateSize();
+    const nuovo=leggiRotta(altro,g.a,'car'),min=Math.round(meno/60),gia=!!proposta;
+    nuovo.nome=g.nome;proposta=nuovo;
+    $('alttesto').textContent=`Percorso migliore: ${min} min in meno`;$('alt').hidden=false;map.invalidateSize();
     if(!gia)parla(`C’è un percorso migliore, ${min} minuti in meno`);
   }catch(e){}
+}
+// riquadro in basso con la mappa dei percorsi alternativi: si apre solo col pulsante
+let mini=null,chiudiDevia,richiestaAlt=0;
+const COLORI=['#7b1fa2','#00796b','#e65100'];
+function chiudiAlternative(){
+  $('salta')?.remove();
+  richiestaAlt++;clearTimeout(chiudiDevia);if(mini){mini.remove();mini=null}
+  if(!$('devia').hidden){$('devia').hidden=true;map.invalidateSize()}
+}
+function mostraAlternative(lista){
+  const box=$('deviaelenco');box.replaceChildren();
+  if(mini){mini.remove();mini=null}
+  mini=L.map('mini',{zoomControl:false,rotateControl:false});
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap · © TomTom'}).addTo(mini);
+  if(key)L.tileLayer(`https://api.tomtom.com/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?key=${encodeURIComponent(key)}`,{maxZoom:19}).addTo(mini);
+  const mia_=L.polyline([pos,...giro.punti.filter((q,i)=>giro.cum[i]>(giro.fatti||0))],{color:'#06f',weight:6,dashArray:'8 8'}).addTo(mini);
+  const tutto=L.latLngBounds(mia_.getBounds().getSouthWest(),mia_.getBounds().getNorthEast());
+  lista.forEach((g,k)=>{
+    const l=L.polyline(g.punti,{color:COLORI[k%3],weight:5,opacity:.85}).addTo(mini);tutto.extend(l.getBounds());
+    const meno=Math.round((g.m.travelTimeInSeconds-rimasti())/60);
+    const b=document.createElement('button');b.type='button';b.style.borderLeftColor=COLORI[k%3];
+    b.textContent=`Usa ${['viola','verde','arancione'][k%3]}: ${Math.round(g.m.travelTimeInSeconds/60)} min · ${km(g.m.lengthInMeters)} (${meno<0?'−'+-meno:'+'+meno} min)`;
+    b.onclick=()=>{if(nav===null||arrivato)return;g.nome=giro.nome;chiudiAlternative();adotta(g);parla('Percorso aggiornato')};
+    box.append(b);
+  });
+  L.circleMarker(pos,{radius:6,color:'#fff',fillColor:'#e00000',fillOpacity:1}).addTo(mini);
+  mini.fitBounds(tutto,{padding:[15,15]});
+  if(!lista.length)box.append('Nessun percorso diverso trovato. In blu tratteggiato quello attuale.');
+  else box.append('Blu tratteggiato: percorso attuale.');
+}
+// vero se il percorso segue quasi per intero quello attuale
+function uguale_(g){
+  const n=12;let vicini=0;
+  for(let k=1;k<=n;k++){
+    const p=puntoA(g,g.cum[g.cum.length-1]*k/(n+1));
+    if(scarto(p,giro.punti.map(q=>({lat:q[0],lon:q[1]})))<50)vicini++;
+  }
+  return vicini===n;
+}
+async function cercaAlternative(){
+  const g=giro,n=++richiestaAlt,via=g.tappe;
+  let lista=[];
+  try{
+    if(g.modo==='car'){
+      const res=await fetch(urlAuto(g.a,'car',velMs>3&&ultimaDir!==null?ultimaDir:undefined,via)+'&maxAlternatives=3');
+      if(!res.ok)throw new Error(res.status);
+      lista=(await res.json()).routes.map(R=>leggiRotta(R,g.a,'car',via));
+    }else lista=(await Promise.all([0,1,2,3].map(k=>sentiero(g.a,g.modo,via,k)))).filter(Boolean);
+  }catch(e){if(n===richiestaAlt)$('deviaelenco').textContent='Alternative non disponibili ora, riprova.';return}
+  if(n!==richiestaAlt||giro!==g||nav===null||arrivato)return;
+  mostraAlternative(lista.filter(x=>!uguale_(x)).slice(0,3));
+}
+function apriDevia(lista){
+  if(nav===null||arrivato||!giro)return;
+  chiudiAlternative();$('devia').hidden=false;map.invalidateSize();
+  chiudiDevia=setTimeout(chiudiAlternative,90000);
+  if(lista){mostraAlternative(lista);return}
+  $('deviaelenco').textContent='Cerco percorsi alternativi…';
+  if(giro.tappe.length){
+    const b=document.createElement('button');b.type='button';b.textContent=`⏭ Salta la tappa: ${giro.tappe[0].n}`;
+    b.onclick=async()=>{const g=giro;chiudiAlternative();try{const nuovo=await calcola(g.a,g.modo,undefined,g.tappe.slice(1));if(nav!==null&&giro===g){nuovo.nome=g.nome;adotta(nuovo)}}catch(e){avvisa('Ricalcolo non riuscito')}};
+    $('deviatesta').after(b);b.id='salta';
+  }
+  cercaAlternative();
 }
 function adotta(nuovo){
   rotta.removeLayer(giro.linea);giro=nuovo;arricchisci(giro);
   giro.linea=L.polyline(giro.punti,{color:'#06f',weight:5,opacity:.85}).addTo(rotta);detti.clear();fuori=0;
   togliProposta();avvicina_.clearLayers();riepiloga();
 }
-$('usa').onclick=()=>{if(nav!==null&&proposta){adotta(proposta);parla('Percorso aggiornato')}};
-$('ignora').onclick=togliProposta;
+$('vedi').onclick=()=>{if(proposta)apriDevia([proposta])};
+$('deviatu').onclick=()=>$('devia').hidden?apriDevia():chiudiAlternative();
+$('deviachiudi').onclick=chiudiAlternative;
+$('ignora').onclick=()=>{togliProposta();chiudiAlternative()};
 // guida dentro l'app
 let nav=null,fuori=0,ultimoRicalcolo=0,detti=new Set(),acceso0=false;
 let muto=mem.get('muto')==='1';
@@ -1812,6 +1932,7 @@ function rotonda(v){
 function freccia(v){
   const x=v.maneuver||'';
   if(/ROUNDABOUT/.test(x))return rotonda(v);
+  if(/WAYPOINT/.test(x))return '📍';
   if(/ARRIVE/.test(x))return '🏁';
   if(/UTURN|U_TURN/.test(x))return '↩️';
   const g=/SHARP/.test(x)?135:/BEAR|KEEP|EXIT/.test(x)?45:90,a=/LEFT/.test(x)?-g:/RIGHT/.test(x)?g:0;
@@ -1832,7 +1953,7 @@ function cruscotto(c,t){
   velMs=v||0;
   const k=v===null?null:Math.round(v*3.6);
   $('kmh').textContent=k===null?'–':k;
-  $('velocita').classList.toggle('oltre',limite>0&&k>limite);
+  segnaVelocita(k);
 }
 // se il percorso non ha il limite: richiesta sulla posizione (al massimo ogni 10 s e 150 m)
 let daVia={v:0};
@@ -1847,17 +1968,24 @@ async function cercaLimite(p,c){
     if(qui===daVia&&nav!==null&&qui.v&&!limite)mostraLimite(qui.v);
   }catch(e){}
 }
+// oltre il limite: gialla; oltre di 20 lampeggia; oltre di 40 anche cerchio rosso
+function segnaVelocita(k){
+  const piu=limite>0&&k?k-limite:0,c=$('velocita').classList;
+  c.toggle('oltre',piu>0);c.toggle('lampeggia',piu>20);c.toggle('rosso',piu>40);
+}
 function mostraLimite(v){
   limite=v||0;$('limite').hidden=giro?.modo!=='car';$('limite').textContent=limite||'–';
-  $('velocita').classList.toggle('oltre',limite>0&&+$('kmh').textContent>limite);
+  segnaVelocita(+$('kmh').textContent);
 }
 async function avanza(c){
-  if(nav===null||!giro)return;
+  if(nav===null||!giro||arrivato)return;
   const p=[c.latitude,c.longitude],m=aggancia(p),totale=giro.cum[giro.cum.length-1];
   // preavviso circa 25 s prima e avviso finale circa 7 s prima, con minimi e massimi in metri
   const [arr,largo,minimo,massimo,adesso]={car:[40,60,250,900,60],bicycle:[25,45,100,300,30],pedestrian:[20,35,50,100,20]}[giro.modo];
   const primo=Math.min(massimo,Math.max(minimo,velMs*25)),ultimo_=Math.max(adesso,velMs*7);
-  if(map.distance(p,giro.a)<arr||(m.d<arr&&totale-m.fatti<arr*.75)){parla('Sei arrivato a destinazione');fermaGuida();avvisa('🏁 Sei arrivato');return}
+  const t=giro.tappe[0];
+  if(t&&(map.distance(p,t.a)<arr||(m.d<largo&&m.fatti>t.m+80))){giro.tappe.shift();parla('Tappa raggiunta: '+t.n);avvisa('📍 Tappa raggiunta: '+t.n)}
+  if(!giro.tappe.length&&(map.distance(p,giro.a)<arr||(m.d<arr&&totale-m.fatti<arr*.75))){arriva();return}
   // fuori percorso: lontano dalla linea, oppure in movimento nel verso opposto
   const A=giro.punti[m.i],B=giro.punti[m.i+1];
   const verso=B?(Math.atan2((B[1]-A[1])*Math.cos(A[0]*Math.PI/180),B[0]-A[0])*180/Math.PI+360)%360:0;
@@ -1870,16 +1998,16 @@ async function avanza(c){
       ultimoRicalcolo=Date.now();$('cosa').textContent='Ricalcolo…';parla('Ricalcolo il percorso');
       const vecchio=giro;
       try{
-        const nuovo=await calcola(vecchio.a,vecchio.modo,c.speed>3?c.heading:undefined);
-        if(nav===null||giro!==vecchio)return;
-        adotta(nuovo);ultimoControllo=Date.now();
+        const nuovo=await calcola(vecchio.a,vecchio.modo,c.speed>3?c.heading:undefined,vecchio.tappe);
+        if(nav===null||arrivato||giro!==vecchio)return;
+        nuovo.nome=vecchio.nome;chiudiAlternative();adotta(nuovo);ultimoControllo=Date.now();
       }catch(e){$('cosa').textContent='Ricalcolo non riuscito, riprovo'}
     }
     return;
   }
   fuori=0;giro.i=m.i;giro.fatti=m.fatti;riepiloga();
   if(proposta&&Date.now()-ultimoControllo>200000)togliProposta();
-  if(giro.modo==='car'&&key&&totale-m.fatti>2000&&Date.now()-ultimoControllo>180000)controllaTraffico(p,m);
+  if(giro.modo==='car'&&!giro.tappe.length&&key&&totale-m.fatti>2000&&Date.now()-ultimoControllo>180000)controllaTraffico(p,m);
   const n=giro.ist.findIndex(x=>x.routeOffsetInMeters>m.fatti+10&&x.maneuver!=='DEPART');
   const x=giro.ist[n]||giro.ist[giro.ist.length-1],d=Math.max(0,x.routeOffsetInMeters-m.fatti);
   const tratto=giro.modo==='car'&&(giro.limiti||[]).find(l=>m.fatti>=l.da&&m.fatti<=l.a);
@@ -1896,6 +2024,16 @@ async function avanza(c){
   if(d<ultimo_){if(!detti.has('v'+n)){detti.add('v'+n);detti.add('l'+n);parla(detto)}}
   else if(d<primo&&!detti.has('l'+n)){detti.add('l'+n);parla(`Tra ${metri(d)}, ${detto}`)}
 }
+// all'arrivo la schermata resta aperta finche' non tocchi Chiudi
+function arriva(){
+  arrivato=Date.now();navigator.geolocation.clearWatch(nav);
+  parla('Sei arrivato a destinazione');avvisa('🏁 Sei arrivato');
+  segnala(0);mostraLimite(0);$('limite').hidden=true;togliProposta();chiudiAlternative();avvicina_.clearLayers();
+  const min=Math.round((arrivato-partenza)/60000);
+  $('freccia').innerHTML=freccia({maneuver:'ARRIVE'});$('quanto').textContent='Sei arrivato';$('cosa').textContent=giro.nome||'';$('dove').textContent='';
+  $('dopo').textContent=`Percorsi ${km(percorsiM)} in ${min} min`;$('kmh').textContent='0';segnaVelocita(0);
+  $('stop').textContent='Chiudi';riepiloga();map.invalidateSize();
+}
 async function avviaGuida(){
   if(!giro||!navigator.geolocation||nav!==null)return;
   parla('Avvio la guida');
@@ -1911,7 +2049,7 @@ async function avviaGuida(){
   fix=null;velMs=0;segnala(0);daVia={v:0};pausa=0;$('kmh').textContent='–';mostraLimite(0);accendiVelox(true);
   acceso0=vuoleAcceso;vuoleAcceso=true;schermo();
   marcia=true;angolo=null;document.querySelector('[aria-label="Orientamento mappa"]').textContent='🧭';
-  percorsiM=0;ultimoPunto=null;ultimaDir=null;giro.fatti=0;giro.tempo=null;ultimoControllo=Date.now()-120000;
+  arrivato=0;partenza=Date.now();$('stop').textContent='Stop';percorsiM=0;ultimoPunto=null;ultimaDir=null;giro.fatti=0;giro.tempo=null;ultimoControllo=Date.now()-120000;
   togliProposta();$('viaggio').hidden=false;riepiloga();frecciaMia(true);
   map.invalidateSize();map.setView(pos,17);segui(true);
   nav=navigator.geolocation.watchPosition(g=>{posiziona(g);orienta(g.coords);cruscotto(g.coords,g.timestamp);conta(g.coords);vicinoVelox();avanza(g.coords)},errPos,opzPos);
@@ -1920,7 +2058,7 @@ function fermaGuida(){
   if(nav===null)return;
   navigator.geolocation.clearWatch(nav);nav=null;
   document.body.classList.remove('inguida');$('guidabox').hidden=true;
-  $('viaggio').hidden=true;togliProposta();avvicina_.clearLayers();frecciaMia(false);
+  $('viaggio').hidden=true;togliProposta();chiudiAlternative();arrivato=0;avvicina_.clearLayers();frecciaMia(false);
   vuoleAcceso=acceso0;schermo();
   marcia=false;window.removeEventListener('deviceorientation',bussola);ruota(0);document.querySelector('[aria-label="Orientamento mappa"]').textContent='N';
   map.invalidateSize();segui(true);
@@ -2046,7 +2184,7 @@ function guidaApp(){
   $('pan').scrollTop=0;
 }
 // esporta e importa luoghi, percorsi, parcheggi e impostazioni
-const IMPOSTAZIONI={raggio:/^(5|10|20|40)$/,sfondo:/^(chiaro|scuro|blu|verde|tramonto)$/,modo:/^(car|pedestrian|bicycle)$/,temi:/^((hiking|cycling|mtb)(,|$))*$/,segui:/^1?$/,acceso:/^1?$/,muto:/^1?$/,velox:/^1?$/,riepilogo:/^1?$/};
+const IMPOSTAZIONI={raggio:/^(5|10|20|40)$/,sfondo:/^(chiaro|scuro|blu|verde|tramonto)$/,modo:/^(car|pedestrian|bicycle)$/,temi:/^((hiking|cycling|mtb)(,|$))*$/,segui:/^1?$/,acceso:/^1?$/,muto:/^1?$/,velox:/^1?$/,riepilogo:/^1?$/,caratteri:/^[012]$/};
 const punto=a=>Array.isArray(a)&&a.length===2&&a.every(Number.isFinite)&&Math.abs(a[0])<=90&&Math.abs(a[1])<=180;
 const valeLuogo=v=>v&&punto(v.a)&&typeof v.n==='string';
 const valeSosta=v=>v&&punto(v.a)&&Number.isFinite(v.t);
